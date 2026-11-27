@@ -22,14 +22,9 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { zapytajOverpass } from './overpass.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SERWERY = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-];
 const KOLEJNOSC = ['red', 'blue', 'green', 'yellow', 'black'];
 const ZNANE = new Set([...KOLEJNOSC, 'white', 'orange', 'purple', 'brown', 'gray']);
 
@@ -100,30 +95,9 @@ export function doGeojson(osm) {
   return { type: 'FeatureCollection', features, _odcinki: odcinki.size };
 }
 
-async function pobierz(bbox) {
+function pobierz(bbox) {
   const [w, s, e, n] = bbox;
-  const q = `[out:json][timeout:300];relation["route"~"^(hiking|foot)$"](${s},${w},${n},${e});out geom;`;
-  let ostatniBlad;
-  for (let proba = 0; proba < 3; proba++) {
-    for (const url of SERWERY) {
-      try {
-        process.stderr.write(`Overpass: ${url} (próba ${proba + 1})\n`);
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'mapychodzone-dane/0.1' },
-          body: 'data=' + encodeURIComponent(q),
-          signal: AbortSignal.timeout(330_000),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.json();
-      } catch (e) {
-        ostatniBlad = e;
-        process.stderr.write(`  błąd: ${e.message}\n`);
-      }
-    }
-    await new Promise((r) => setTimeout(r, 15_000 * (proba + 1)));
-  }
-  throw ostatniBlad;
+  return zapytajOverpass(`[out:json][timeout:300];relation["route"~"^(hiking|foot)$"](${s},${w},${n},${e});out geom;`);
 }
 
 async function main() {

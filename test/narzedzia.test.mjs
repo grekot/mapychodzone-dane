@@ -43,3 +43,34 @@ test('pliki BRouter dla regionów górskich', () => {
   const wszystkie = new Set(Object.values(rd5).flat());
   assert.deepEqual([...wszystkie].sort(), ['E15_N45', 'E15_N50', 'E20_N45', 'E20_N50']);
 });
+
+import { doGeojson as punktyGeojson, rangaSzczytu, wysokosc, typPunktu } from '../narzedzia/punkty.mjs';
+
+test('punkty: rangi szczytów z izolacji, typy i wysokości', () => {
+  assert.equal(rangaSzczytu(Infinity), 1);
+  assert.equal(rangaSzczytu(3), 2);
+  assert.equal(rangaSzczytu(1.2), 3);
+  assert.equal(rangaSzczytu(0.3), 4);
+  assert.equal(wysokosc('1310 m'), 1310);
+  assert.equal(wysokosc('1022,5'), 1023);
+  assert.equal(wysokosc(undefined), null);
+  assert.equal(typPunktu({ amenity: 'shelter', shelter_type: 'public_transport' }), null);
+  assert.equal(typPunktu({ tourism: 'alpine_hut' }), 'schronisko');
+
+  const osm = {
+    elements: [
+      { type: 'node', lat: 49.54, lon: 20.11, tags: { natural: 'peak', name: 'Turbacz', ele: '1310' } },
+      { type: 'node', lat: 49.545, lon: 20.12, tags: { natural: 'peak', name: 'Czoło', ele: '1259' } },
+      { type: 'node', lat: 49.6, lon: 20.4, tags: { natural: 'peak', name: 'Poza', ele: '900' } }, // poza bbox
+      { type: 'node', lat: 49.541, lon: 20.111, tags: { natural: 'peak', ele: '1000' } }, // bez nazwy
+      { type: 'way', center: { lat: 49.543, lon: 20.115 }, tags: { tourism: 'alpine_hut', name: 'Schronisko' } },
+    ],
+  };
+  const gj = punktyGeojson(osm, [20.0, 49.5, 20.2, 49.6]);
+  const p = Object.fromEntries(gj.features.map((f) => [f.properties.n, f.properties]));
+  assert.deepEqual(Object.keys(p).sort(), ['Czoło', 'Schronisko', 'Turbacz']);
+  assert.equal(p.Turbacz.r, 1); // najwyższy
+  assert.equal(p['Czoło'].r, 4); // 0,9 km od wyższego Turbacza
+  assert.equal(p.Schronisko.t, 'schronisko');
+  assert.equal(gj.features[0].properties.n, 'Turbacz'); // ważniejsze najpierw
+});

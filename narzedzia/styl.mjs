@@ -5,19 +5,26 @@
 // Podstawa: styl „light” z @protomaps/basemaps (schemat kafelków Protomaps v4, nazwy po polsku),
 // do tego:
 //   - ścieżki i drogi leśne wyraźniejsze (brązowe), od zoomu 12,
-//   - szczyty z wysokością,
+//   - jaśniejszy las, parki narodowe i rezerwaty tylko granicą (czytelniejsze szlaki i napisy),
 //   - warstwa szlaków z pliku GeoJSON (narzedzia/szlaki.mjs) w kolorach PTTK, z przesunięciem,
-//     gdy kilka szlaków idzie tym samym odcinkiem.
+//     gdy kilka szlaków idzie tym samym odcinkiem,
+//   - warstwa punktów (narzedzia/punkty.mjs): szczyty według rangi już od małego zoomu,
+//     schroniska, chatki, przełęcze, wieże i punkty widokowe, wiaty, źródła.
 //
 // Aplikacja podmienia znaczniki na ścieżki plików na telefonie:
 //   {PACZKA}  plik .pmtiles regionu (źródło „protomaps”, adres pmtiles://{PACZKA})
 //   {SZLAKI}  plik GeoJSON szlaków regionu
+//   {PUNKTY}  plik GeoJSON punktów regionu
 //   {GLIFY}   katalog z fontami (…/{fontstack}/{range}.pbf)
 //   {SPRITE}  katalog ze sprite'ami (light.json/png, light@2x.json/png)
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { layers, namedFlavor } from '@protomaps/basemaps';
+
+/** Wersja formatu stylu: aplikacja wymaga co najmniej tej, której zna znaczniki. */
+export const FORMAT_STYLU = 2;
 
 export const KOLORY_SZLAKOW = {
   red: '#e3000f',
@@ -32,7 +39,9 @@ export const KOLORY_SZLAKOW = {
   gray: '#7a7a7a',
 };
 
+const OBSZARY_CHRONIONE = ['national_park', 'protected_area', 'nature_reserve'];
 const OSM = '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>';
+const HALO = { 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 };
 
 function kolorSzlaku() {
   const m = ['match', ['get', 'k']];
@@ -49,14 +58,91 @@ const SZER = [
   [17, 5.0],
 ];
 
+/** Szlaki bez znanego koloru (np. ścieżki dydaktyczne) cieńsze, żeby nie zasłaniały mapy. */
+const czySzary = ['==', ['get', 'k'], 'gray'];
+
 function szerokosc(dodaj = 0) {
-  return ['interpolate', ['linear'], ['zoom'], ...SZER.flatMap(([z, w]) => [z, w + dodaj])];
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    ...SZER.flatMap(([z, w]) => [z, ['case', czySzary, w * 0.5 + dodaj * 0.6, w + dodaj]]),
+  ];
 }
 
 // Przesunięcie: szlaki na wspólnym odcinku leżą obok siebie, symetrycznie wokół osi drogi.
 function przesuniecie() {
   const czynnik = ['-', ['get', 'i'], ['/', ['-', ['get', 'n'], 1], 2]];
   return ['interpolate', ['linear'], ['zoom'], ...SZER.flatMap(([z, w]) => [z, ['*', czynnik, w + 0.6]])];
+}
+
+const nazwa = ['coalesce', ['get', 'n'], ''];
+const nazwaIWysokosc = [
+  'format',
+  nazwa,
+  {},
+  ['case', ['has', 'e'], ['concat', '\n', ['to-string', ['get', 'e']], ' m'], ''],
+  { 'font-scale': 0.85 },
+];
+
+/** Kropki pod napisami (bez kolizji, więc pod warstwą napisów bazy). */
+function warstwyKropekPunktow() {
+  const kropka = (id, typy, minzoom, kolor, promien, obrys = '#ffffff') => ({
+    id,
+    type: 'circle',
+    source: 'punkty',
+    minzoom,
+    filter: ['in', ['get', 't'], ['literal', typy]],
+    paint: {
+      'circle-color': kolor,
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], minzoom, promien, 16, promien * 1.6],
+      'circle-stroke-color': obrys,
+      'circle-stroke-width': 1.2,
+    },
+  });
+  return [
+    kropka('punkty_zrodla', ['zrodlo'], 13, '#1e88e5', 2.6),
+    kropka('punkty_wiaty', ['wiata'], 13, '#8d6e63', 2.6),
+    kropka('punkty_widoki', ['widok'], 13, '#7b1fa2', 2.4),
+    kropka('punkty_przelecze', ['przelecz'], 11, '#ffffff', 2.4, '#4a3020'),
+    kropka('punkty_wieze', ['wieza'], 11, '#7b1fa2', 3.2),
+    kropka('punkty_chatki', ['chatka'], 10, '#a1887f', 3.6),
+    kropka('punkty_schroniska', ['schronisko'], 9, '#c62828', 4.2),
+  ];
+}
+
+/** Napisy punktów, od najmniej do najbardziej ważnych (ostatnie mają pierwszeństwo). */
+function warstwyNapisowPunktow() {
+  const napis = (id, filtr, minzoom, { rozmiar = [11, 12], kolor = '#3e2a1c', font = 'Noto Sans Regular', ikona } = {}) => {
+    const layout = {
+      'text-font': [font],
+      'text-size': ['interpolate', ['linear'], ['zoom'], minzoom, rozmiar[0], 16, rozmiar[1]],
+      'text-field': id.startsWith('szczyty') ? nazwaIWysokosc : nazwa,
+      // napis pod punktem, a gdy tam brak miejsca – nad, z boku
+      'text-variable-anchor': ['top', 'bottom', 'right', 'left'],
+      'text-radial-offset': 0.7,
+      'text-max-width': 8,
+      'text-optional': true,
+      'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'e'], 0]],
+    };
+    if (ikona) {
+      layout['icon-image'] = ikona;
+      layout['icon-size'] = 0.8;
+    }
+    return { id, type: 'symbol', source: 'punkty', minzoom, filter: filtr, layout, paint: { 'text-color': kolor, ...HALO } };
+  };
+  const szczyt = (r) => ['all', ['==', ['get', 't'], 'szczyt'], ['==', ['get', 'r'], r]];
+  const typ = (...t) => ['in', ['get', 't'], ['literal', t]];
+  return [
+    napis('punkty_inne_napisy', typ('zrodlo', 'wiata', 'widok'), 14.5, { rozmiar: [10, 11], kolor: '#4e4e4e' }),
+    napis('szczyty_4', szczyt(4), 13.5, { rozmiar: [10, 12], ikona: 'peak' }),
+    napis('szczyty_3', szczyt(3), 12, { rozmiar: [10.5, 12.5], ikona: 'peak' }),
+    napis('przelecze_napisy', typ('przelecz'), 12.5, { rozmiar: [10, 11.5], kolor: '#5d4037', font: 'Noto Sans Italic' }),
+    napis('wieze_chatki_napisy', typ('wieza', 'chatka'), 12, { rozmiar: [10, 11.5], kolor: '#5d4037' }),
+    napis('szczyty_2', szczyt(2), 10, { rozmiar: [11, 13], ikona: 'peak', font: 'Noto Sans Medium' }),
+    napis('schroniska_napisy', typ('schronisko'), 10.5, { rozmiar: [11, 12.5], kolor: '#b71c1c', font: 'Noto Sans Medium' }),
+    napis('szczyty_1', szczyt(1), 8, { rozmiar: [12, 14.5], ikona: 'peak', font: 'Noto Sans Medium', kolor: '#2b1a10' }),
+  ];
 }
 
 export function zbudujStyl() {
@@ -73,39 +159,46 @@ export function zbudujStyl() {
     };
   }
 
-  // Szczyty: osobna warstwa z wysokością, bez szczytów w ogólnej warstwie POI.
+  // Szczyty pokazuje własna warstwa punktów, więc z POI bazy je usuwamy.
   const pois = baza.find((l) => l.id === 'pois');
   if (pois) {
     pois.filter = ['all', pois.filter, ['!=', ['get', 'kind'], 'peak']];
   }
-  const szczyty = {
-    id: 'szczyty',
-    type: 'symbol',
+
+  // Czytelność: las jaśniejszy, parki narodowe i rezerwaty bez wypełnienia (tylko granica).
+  const zielen = baza.find((l) => l.id === 'landuse_park');
+  if (zielen) {
+    zielen.filter = ['all', ['in', ['get', 'kind'], ['literal', zielen.filter.slice(2)]], ['!', ['in', ['get', 'kind'], ['literal', OBSZARY_CHRONIONE]]]];
+    zielen.paint['fill-color'] = [
+      'match',
+      ['get', 'kind'],
+      ['forest', 'wood'],
+      '#cfe5c2',
+      ['scrub', 'grassland', 'grass'],
+      '#dcebd0',
+      ['cemetery', 'park', 'golf_course'],
+      '#c4e0c0',
+      'glacier',
+      '#eeeeee',
+      'sand',
+      '#ece6d6',
+      ['military', 'naval_base', 'airfield'],
+      '#d6e1e1',
+      '#e2dfda',
+    ];
+  }
+  const granicaParku = {
+    id: 'obszary_chronione',
+    type: 'line',
     source: 'protomaps',
-    'source-layer': 'pois',
-    minzoom: 10,
-    filter: ['==', ['get', 'kind'], 'peak'],
-    layout: {
-      'icon-image': 'peak',
-      'icon-size': 0.8,
-      'text-font': ['Noto Sans Medium'],
-      'text-size': ['interpolate', ['linear'], ['zoom'], 10, 10, 15, 13],
-      'text-field': [
-        'format',
-        ['coalesce', ['get', 'name:pl'], ['get', 'name'], ''],
-        {},
-        ['case', ['has', 'elevation'], ['concat', '\n', ['to-string', ['round', ['get', 'elevation']]], ' m'], ''],
-        { 'font-scale': 0.85 },
-      ],
-      'text-anchor': 'top',
-      'text-offset': [0, 0.6],
-      'text-optional': true,
-      'symbol-sort-key': ['-', 0, ['coalesce', ['get', 'elevation'], 0]],
-    },
+    'source-layer': 'landuse',
+    minzoom: 8,
+    filter: ['in', ['get', 'kind'], ['literal', OBSZARY_CHRONIONE]],
     paint: {
-      'text-color': '#4a3020',
-      'text-halo-color': '#ffffff',
-      'text-halo-width': 1.5,
+      'line-color': '#2e8b3a',
+      'line-opacity': 0.7,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 14, 2],
+      'line-dasharray': [4, 2],
     },
   };
 
@@ -135,15 +228,23 @@ export function zbudujStyl() {
     },
   };
 
-  // Szlaki nad drogami, pod wszystkimi napisami.
+  // Szlaki i kropki punktów nad drogami, pod napisami bazy. Napisy punktów na samej górze:
+  // wyższe warstwy mają pierwszeństwo przy kolizjach, więc najważniejsze są ostatnie.
   const pierwszyNapis = baza.findIndex((l) => l.type === 'symbol');
-  const warstwy = [...baza.slice(0, pierwszyNapis), szlakiObrys, szlaki, ...baza.slice(pierwszyNapis)];
-  const iPois = warstwy.findIndex((l) => l.id === 'pois');
-  warstwy.splice(iPois, 0, szczyty);
+  const warstwy = [
+    ...baza.slice(0, pierwszyNapis),
+    granicaParku,
+    szlakiObrys,
+    szlaki,
+    ...warstwyKropekPunktow(),
+    ...baza.slice(pierwszyNapis),
+    ...warstwyNapisowPunktow(),
+  ];
 
   return {
     version: 8,
     name: 'MapyChodzone',
+    metadata: { 'mapychodzone:format': FORMAT_STYLU },
     glyphs: '{GLIFY}/{fontstack}/{range}.pbf',
     sprite: '{SPRITE}/light',
     sources: {
@@ -152,11 +253,8 @@ export function zbudujStyl() {
         url: 'pmtiles://{PACZKA}',
         attribution: `${OSM} · <a href="https://protomaps.com">Protomaps</a>`,
       },
-      szlaki: {
-        type: 'geojson',
-        data: '{SZLAKI}',
-        attribution: OSM,
-      },
+      szlaki: { type: 'geojson', data: '{SZLAKI}', attribution: OSM },
+      punkty: { type: 'geojson', data: '{PUNKTY}', attribution: OSM },
     },
     layers: warstwy,
   };
@@ -176,8 +274,10 @@ export function stylJson() {
   return json;
 }
 
-const wyjscie = resolve(process.argv[2] || 'build/styl.json');
-mkdirSync(dirname(wyjscie), { recursive: true });
-const json = stylJson();
-writeFileSync(wyjscie, json);
-console.log(`Styl: ${JSON.parse(json).layers.length} warstw → ${wyjscie}`);
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const wyjscie = resolve(process.argv[2] || 'build/styl.json');
+  mkdirSync(dirname(wyjscie), { recursive: true });
+  const json = stylJson();
+  writeFileSync(wyjscie, json);
+  console.log(`Styl: ${JSON.parse(json).layers.length} warstw → ${wyjscie}`);
+}

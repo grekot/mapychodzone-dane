@@ -1,11 +1,16 @@
 // Katalog paczek (build/katalog.json) czytany przez aplikację MapyChodzone.
 //
-// Użycie: node narzedzia/katalog.mjs <data-danych-OSM YYYY-MM-DD> [id-regionu ...]
+// Użycie: node narzedzia/katalog.mjs <data-mapy-bazowej YYYY-MM-DD> [--wydanie dane-YYYY-MM-DD] [id-regionu ...]
 //   Bez listy regionów: wszystkie regiony z regiony.json, które mają gotowe pliki w build/.
+//   --wydanie: tag wydania w GitHub Releases (domyślnie dane-<data>).
 //
 // Aplikacja pobiera katalog z ostatniego wydania:
 //   https://github.com/grekot/mapychodzone-dane/releases/latest/download/katalog.json
-// a pliki z tego samego wydania (adres = katalog obok pliku).
+// a pliki z wydania podanego w polu „wydanie”.
+//
+// Format paczek (pole „format”):
+//   1 – mapa, szlaki, styl (aplikacja 0.0.1),
+//   2 – do tego punkty (szczyty z rangą, schroniska, przełęcze…) i znacznik {PUNKTY} w stylu.
 
 import { readFileSync, writeFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -14,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = resolve(ROOT, 'build');
+export const FORMAT = 2;
 
 /** Kwadraty BRouter 5×5° (np. E20_N45) pokrywające bbox [w, s, e, n]. */
 export function plikiRd5(bbox) {
@@ -45,15 +51,24 @@ async function opisPliku(nazwa) {
 }
 
 async function main() {
-  const [dataOsm, ...wybrane] = process.argv.slice(2);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataOsm || '')) {
-    console.error('Użycie: node narzedzia/katalog.mjs <YYYY-MM-DD> [id-regionu ...]');
+  const argumenty = process.argv.slice(2);
+  const dataOsm = argumenty.shift();
+  let wydanie = `dane-${dataOsm}`;
+  const wybrane = [];
+  while (argumenty.length) {
+    const a = argumenty.shift();
+    if (a === '--wydanie') wydanie = argumenty.shift();
+    else wybrane.push(a);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataOsm || '') || !wydanie) {
+    console.error('Użycie: node narzedzia/katalog.mjs <YYYY-MM-DD> [--wydanie tag] [id-regionu ...]');
     process.exit(1);
   }
   const regiony = JSON.parse(readFileSync(resolve(ROOT, 'regiony.json'), 'utf8')).regiony;
   const katalog = {
     wersja: 1,
-    wydanie: `dane-${dataOsm}`,
+    format: FORMAT,
+    wydanie,
     zbudowano: new Date().toISOString(),
     daneOsm: dataOsm,
     styl: await opisPliku('styl.json'),
@@ -62,8 +77,11 @@ async function main() {
   };
   for (const r of regiony) {
     if (wybrane.length && !wybrane.includes(r.id)) continue;
-    const pliki = [`${r.id}.pmtiles`, `${r.id}-szlaki.geojson`];
-    if (!pliki.every((p) => existsSync(resolve(BUILD, p)))) continue;
+    const pliki = [`${r.id}.pmtiles`, `${r.id}-szlaki.geojson`, `${r.id}-punkty.geojson`];
+    if (!pliki.every((p) => existsSync(resolve(BUILD, p)))) {
+      console.warn(`Pomijam ${r.id}: brak któregoś z plików ${pliki.join(', ')}`);
+      continue;
+    }
     katalog.regiony.push({
       id: r.id,
       nazwa: r.nazwa,
@@ -71,11 +89,12 @@ async function main() {
       bbox: r.bbox,
       mapa: await opisPliku(pliki[0]),
       szlaki: await opisPliku(pliki[1]),
+      punkty: await opisPliku(pliki[2]),
       rd5: plikiRd5(r.bbox),
     });
   }
   writeFileSync(resolve(BUILD, 'katalog.json'), JSON.stringify(katalog, null, 2));
-  console.log(`Katalog: ${katalog.regiony.map((r) => r.id).join(', ') || '(pusty)'} → build/katalog.json`);
+  console.log(`Katalog (${wydanie}): ${katalog.regiony.map((r) => r.id).join(', ') || '(pusty)'} → build/katalog.json`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

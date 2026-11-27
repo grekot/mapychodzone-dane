@@ -37,6 +37,7 @@ fetch('/build/styl.json').then(r => r.text()).then(t => {
   const baza = location.origin;
   t = t.replaceAll('{PACZKA}', baza + '/build/${region}.pmtiles')
        .replaceAll('{SZLAKI}', baza + '/build/${region}-szlaki.geojson')
+       .replaceAll('{PUNKTY}', baza + '/build/${region}-punkty.geojson')
        .replaceAll('{GLIFY}', 'https://protomaps.github.io/basemaps-assets/fonts')
        .replaceAll('{SPRITE}', 'https://protomaps.github.io/basemaps-assets/sprites/v4')
        // w stylu fonty mają nazwy bez spacji (jak katalogi na telefonie), serwer Protomaps – ze spacjami
