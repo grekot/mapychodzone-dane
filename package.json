@@ -1,0 +1,13 @@
+{
+  "name": "mapychodzone-dane",
+  "private": true,
+  "type": "module",
+  "description": "Paczki map offline dla aplikacji MapyChodzone (OSM, szlaki piesze, styl mapy)",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "^26.11.0",
+    "@protomaps/basemaps": "^5.7.0"
+  }
+}

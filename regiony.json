@@ -1,0 +1,48 @@
+{
+  "wersja": 1,
+  "opis": "Regiony paczek map MapyChodzone. bbox = [lon_min, lat_min, lon_max, lat_max] (WGS84), z pasem ok. 15 km za granicą i zakładką między sąsiednimi paczkami.",
+  "regiony": [
+    {
+      "id": "sudety",
+      "nazwa": "Sudety",
+      "opis": "Góry Izerskie, Karkonosze, Rudawy Janowickie, Kaczawskie, Wałbrzyskie, Sowie, Stołowe, Bystrzyckie, Orlickie, Masyw Śnieżnika, Złote, Opawskie",
+      "bbox": [15.0, 50.0, 17.95, 51.1]
+    },
+    {
+      "id": "beskid-slaski-zywiecki",
+      "nazwa": "Beskid Śląski, Żywiecki i Mały",
+      "opis": "z Babią Górą i Pilskiem",
+      "bbox": [18.55, 49.3, 19.75, 49.95]
+    },
+    {
+      "id": "wyspowy-gorce",
+      "nazwa": "Beskid Makowski, Wyspowy i Gorce",
+      "opis": "",
+      "bbox": [19.55, 49.45, 20.75, 49.95]
+    },
+    {
+      "id": "tatry-pieniny",
+      "nazwa": "Tatry, Podhale i Pieniny",
+      "opis": "ze Spiszem, Orawą i całą słowacką stroną Tatr",
+      "bbox": [19.45, 49.0, 20.65, 49.55]
+    },
+    {
+      "id": "sadecki-niski",
+      "nazwa": "Beskid Sądecki i Niski",
+      "opis": "",
+      "bbox": [20.35, 49.2, 22.35, 49.8]
+    },
+    {
+      "id": "bieszczady",
+      "nazwa": "Bieszczady",
+      "opis": "z Górami Sanocko-Turczańskimi",
+      "bbox": [21.85, 48.95, 22.95, 49.7]
+    },
+    {
+      "id": "swietokrzyskie",
+      "nazwa": "Góry Świętokrzyskie",
+      "opis": "",
+      "bbox": [20.3, 50.65, 21.5, 51.1]
+    }
+  ]
+}
