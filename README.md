@@ -11,7 +11,7 @@ Gotowe paczki leżą w [Releases](../../releases). Aplikacja czyta
 | Plik | Zawartość |
 |---|---|
 | `katalog.json` | lista regionów, rozmiary, sumy SHA-256, potrzebne pliki tras BRouter |
-| `styl.json` | styl mapy (MapLibre) ze znacznikami `{PACZKA}`, `{SZLAKI}`, `{GLIFY}`, `{SPRITE}` podmienianymi w aplikacji |
+| `styl.json` | styl mapy (MapLibre) ze znacznikami `{PACZKA}`, `{SZLAKI}`, `{PUNKTY}`, `{GLIFY}`, `{SPRITE}` podmienianymi w aplikacji |
 | `<region>.pmtiles` | mapa bazowa regionu (wycinek [Protomaps Basemap](https://docs.protomaps.com/basemaps/downloads), schemat v4) |
 | `<region>-szlaki.geojson` | szlaki piesze z relacji OSM `route=hiking|foot`, kolor z `osmc:symbol` |
 | `<region>-punkty.geojson` | szczyty z rangą (izolacja), schroniska, chatki, przełęcze, wiaty, źródła, wieże i punkty widokowe (od formatu 2) |
