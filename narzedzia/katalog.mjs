@@ -10,7 +10,10 @@
 //
 // Format paczek (pole „format”):
 //   1 – mapa, szlaki, styl (aplikacja 0.0.1),
-//   2 – do tego punkty (szczyty z rangą, schroniska, przełęcze…) i znacznik {PUNKTY} w stylu.
+//   2 – do tego punkty (szczyty z rangą, schroniska, przełęcze…) i znacznik {PUNKTY} w stylu,
+//   3 – do tego poziomice (<region>-poziomice.pmtiles, narzedzia/poziomice.mjs), model terenu do
+//       cieniowania (<region>-teren.pmtiles, narzedzia/teren.mjs), znaczniki {POZIOMICE}, {TEREN}
+//       i przeszkody do trasy na przełaj (<region>-przeszkody.geojson, narzedzia/przeszkody.mjs).
 
 import { readFileSync, writeFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -19,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = resolve(ROOT, 'build');
-export const FORMAT = 2;
+export const FORMAT = 3;
 
 /** Kwadraty BRouter 5×5° (np. E20_N45) pokrywające bbox [w, s, e, n]. */
 export function plikiRd5(bbox) {
@@ -77,7 +80,7 @@ async function main() {
   };
   for (const r of regiony) {
     if (wybrane.length && !wybrane.includes(r.id)) continue;
-    const pliki = [`${r.id}.pmtiles`, `${r.id}-szlaki.geojson`, `${r.id}-punkty.geojson`];
+    const pliki = [`${r.id}.pmtiles`, `${r.id}-szlaki.geojson`, `${r.id}-punkty.geojson`, `${r.id}-poziomice.pmtiles`, `${r.id}-teren.pmtiles`, `${r.id}-przeszkody.geojson`];
     if (!pliki.every((p) => existsSync(resolve(BUILD, p)))) {
       console.warn(`Pomijam ${r.id}: brak któregoś z plików ${pliki.join(', ')}`);
       continue;
@@ -90,6 +93,9 @@ async function main() {
       mapa: await opisPliku(pliki[0]),
       szlaki: await opisPliku(pliki[1]),
       punkty: await opisPliku(pliki[2]),
+      poziomice: await opisPliku(pliki[3]),
+      teren: await opisPliku(pliki[4]),
+      przeszkody: await opisPliku(pliki[5]),
       rd5: plikiRd5(r.bbox),
     });
   }

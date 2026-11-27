@@ -9,12 +9,18 @@
 //   - warstwa szlaków z pliku GeoJSON (narzedzia/szlaki.mjs) w kolorach PTTK, z przesunięciem,
 //     gdy kilka szlaków idzie tym samym odcinkiem,
 //   - warstwa punktów (narzedzia/punkty.mjs): szczyty według rangi już od małego zoomu,
-//     schroniska, chatki, przełęcze, wieże i punkty widokowe, wiaty, źródła.
+//     schroniska, chatki, przełęcze, wieże i punkty widokowe, wiaty, źródła,
+//   - poziomice (narzedzia/poziomice.mjs, od formatu 3): z11 co 50 m, z12 co 20 m, od z13 co 10 m,
+//     grubsze i opisane co 50 m; nad lasem i terenem, pod wodą i drogami,
+//   - cieniowanie rzeźby (narzedzia/teren.mjs, od formatu 3): warstwa hillshade z modelu terenu,
+//     światło z północnego zachodu, delikatne, pod poziomicami.
 //
 // Aplikacja podmienia znaczniki na ścieżki plików na telefonie:
 //   {PACZKA}  plik .pmtiles regionu (źródło „protomaps”, adres pmtiles://{PACZKA})
 //   {SZLAKI}  plik GeoJSON szlaków regionu
 //   {PUNKTY}  plik GeoJSON punktów regionu
+//   {POZIOMICE} plik .pmtiles poziomic regionu (źródło „poziomice”, adres pmtiles://{POZIOMICE})
+//   {TEREN}   plik .pmtiles modelu terenu (źródło „teren”, raster-dem terrarium, pmtiles://{TEREN})
 //   {GLIFY}   katalog z fontami (…/{fontstack}/{range}.pbf)
 //   {SPRITE}  katalog ze sprite'ami (light.json/png, light@2x.json/png)
 
@@ -24,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 import { layers, namedFlavor } from '@protomaps/basemaps';
 
 /** Wersja formatu stylu: aplikacja wymaga co najmniej tej, której zna znaczniki. */
-export const FORMAT_STYLU = 2;
+export const FORMAT_STYLU = 3;
 
 export const KOLORY_SZLAKOW = {
   red: '#e3000f',
@@ -86,6 +92,71 @@ const nazwaIWysokosc = [
 ];
 
 /** Kropki pod napisami (bez kolizji, więc pod warstwą napisów bazy). */
+const KOLOR_POZIOMIC = '#a07a4e';
+const COPERNICUS =
+  '<a href="https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model">Copernicus DEM GLO-30</a> © DLR, Airbus, UE, ESA';
+
+/** Poziomice: osobne warstwy dla gęstości zależnej od zoomu (filtry bez wyrażenia zoom). */
+function warstwyPoziomic() {
+  const co = (n) => ['==', ['%', ['get', 'ele'], n], 0];
+  const linia = (id, minzoom, maxzoom, filter, glowna) => ({
+    id,
+    type: 'line',
+    source: 'poziomice',
+    'source-layer': 'poziomice',
+    minzoom,
+    ...(maxzoom ? { maxzoom } : {}),
+    filter,
+    paint: {
+      'line-color': KOLOR_POZIOMIC,
+      'line-opacity': glowna ? 0.7 : 0.5,
+      'line-width': glowna
+        ? ['interpolate', ['linear'], ['zoom'], 11, 0.6, 14, 1.1, 17, 1.8]
+        : ['interpolate', ['linear'], ['zoom'], 12, 0.4, 14, 0.6, 17, 1],
+    },
+  });
+  return [
+    linia('poziomice_10', 13, null, ['!', co(50)], false),
+    linia('poziomice_20', 12, 13, ['all', co(20), ['!', co(50)]], false),
+    linia('poziomice_50', 11, null, co(50), true),
+  ];
+}
+
+function warstwaCieniowania() {
+  return {
+    id: 'cieniowanie',
+    type: 'hillshade',
+    source: 'teren',
+    paint: {
+      'hillshade-exaggeration': ['interpolate', ['linear'], ['zoom'], 8, 0.45, 12, 0.35, 15, 0.25],
+      'hillshade-shadow-color': '#473b2c',
+      'hillshade-highlight-color': '#ffffff',
+      'hillshade-accent-color': '#5c5040',
+      'hillshade-illumination-direction': 315,
+    },
+  };
+}
+
+function warstwaOpisowPoziomic() {
+  return {
+    id: 'poziomice_opisy',
+    type: 'symbol',
+    source: 'poziomice',
+    'source-layer': 'poziomice',
+    minzoom: 13,
+    filter: ['==', ['%', ['get', 'ele'], 50], 0],
+    layout: {
+      'symbol-placement': 'line',
+      'symbol-spacing': 400,
+      'text-field': ['to-string', ['get', 'ele']],
+      'text-font': ['Noto Sans Regular'],
+      'text-size': 10,
+      'text-padding': 8,
+    },
+    paint: { 'text-color': '#8a6640', 'text-halo-color': '#ffffff', 'text-halo-width': 1.2 },
+  };
+}
+
 function warstwyKropekPunktow() {
   const kropka = (id, typy, minzoom, kolor, promien, obrys = '#ffffff') => ({
     id,
@@ -231,12 +302,18 @@ export function zbudujStyl() {
   // Szlaki i kropki punktów nad drogami, pod napisami bazy. Napisy punktów na samej górze:
   // wyższe warstwy mają pierwszeństwo przy kolizjach, więc najważniejsze są ostatnie.
   const pierwszyNapis = baza.findIndex((l) => l.type === 'symbol');
+  const woda = baza.findIndex((l) => l.id === 'water');
+  if (woda < 0 || woda > pierwszyNapis) throw new Error('Brak warstwy water przed napisami w stylu bazowym');
   const warstwy = [
-    ...baza.slice(0, pierwszyNapis),
+    ...baza.slice(0, woda),
+    warstwaCieniowania(),
+    ...warstwyPoziomic(),
+    ...baza.slice(woda, pierwszyNapis),
     granicaParku,
     szlakiObrys,
     szlaki,
     ...warstwyKropekPunktow(),
+    warstwaOpisowPoziomic(),
     ...baza.slice(pierwszyNapis),
     ...warstwyNapisowPunktow(),
   ];
@@ -255,6 +332,8 @@ export function zbudujStyl() {
       },
       szlaki: { type: 'geojson', data: '{SZLAKI}', attribution: OSM },
       punkty: { type: 'geojson', data: '{PUNKTY}', attribution: OSM },
+      poziomice: { type: 'vector', url: 'pmtiles://{POZIOMICE}', attribution: COPERNICUS },
+      teren: { type: 'raster-dem', url: 'pmtiles://{TEREN}', encoding: 'terrarium', tileSize: 256, attribution: COPERNICUS },
     },
     layers: warstwy,
   };

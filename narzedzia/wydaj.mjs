@@ -1,0 +1,85 @@
+// Wydanie paczek w GitHub Releases: build/katalog.json + wszystkie pliki z katalogu.
+//
+// Użycie: node narzedzia/wydaj.mjs
+//   Tag i opis z build/katalog.json (pole „wydanie”). Token z `git credential fill` (github.com),
+//   nigdzie nie zapisywany. Wydanie powstaje jako szkic, pliki są wysyłane, a na końcu szkic
+//   jest publikowany jako „latest” – aplikacja nie zobaczy niepełnego wydania.
+//   Ponowne uruchomienie dokończy szkic o tym samym tagu (pomija pliki już wysłane).
+
+import { execFileSync } from 'node:child_process';
+import { createReadStream, readFileSync, statSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const REPO = 'grekot/mapychodzone-dane';
+const API = `https://api.github.com/repos/${REPO}`;
+
+function token() {
+  const wynik = execFileSync('git', ['credential', 'fill'], { input: 'protocol=https\nhost=github.com\n\n', encoding: 'utf8' });
+  const t = /^password=(.+)$/m.exec(wynik)?.[1];
+  if (!t) throw new Error('Brak tokenu GitHub w git credential');
+  return t;
+}
+
+async function main() {
+  const katalog = JSON.parse(readFileSync(resolve(ROOT, 'build/katalog.json'), 'utf8'));
+  const tag = katalog.wydanie;
+  const t = token();
+  const naglowki = { Authorization: `Bearer ${t}`, Accept: 'application/vnd.github+json', 'User-Agent': 'mapychodzone-dane' };
+  const api = async (metoda, url, cialo) => {
+    const odp = await fetch(url, {
+      method: metoda,
+      headers: { ...naglowki, ...(cialo ? { 'Content-Type': 'application/json' } : {}) },
+      body: cialo ? JSON.stringify(cialo) : undefined,
+    });
+    if (!odp.ok) throw new Error(`${metoda} ${url}: HTTP ${odp.status} ${await odp.text()}`);
+    return odp.status === 204 ? null : odp.json();
+  };
+
+  const regiony = katalog.regiony.map((r) => r.nazwa).join(', ');
+  const opis = [
+    `Paczki map MapyChodzone, format ${katalog.format}, dane OSM z ${katalog.daneOsm}.`,
+    '',
+    `Regiony: ${regiony}.`,
+    '',
+    'W każdym regionie: mapa bazowa (Protomaps), szlaki, punkty, poziomice i model terenu (Copernicus DEM GLO-30), przeszkody do trasy na przełaj (OSM).',
+    'Dane: © OpenStreetMap contributors (ODbL); Copernicus DEM GLO-30 © DLR e.V. 2010-2014 i © Airbus Defence and Space GmbH 2014-2018, Copernicus / UE / ESA.',
+  ].join('\n');
+
+  let wydanie = (await api('GET', `${API}/releases?per_page=30`)).find((w) => w.tag_name === tag);
+  if (wydanie && !wydanie.draft) throw new Error(`Wydanie ${tag} już jest opublikowane`);
+  wydanie ??= await api('POST', `${API}/releases`, { tag_name: tag, name: tag, body: opis, draft: true });
+  console.log(`Szkic wydania ${tag} (id ${wydanie.id})`);
+
+  const pliki = ['katalog.json', katalog.styl.plik];
+  for (const r of katalog.regiony) {
+    for (const k of ['mapa', 'szlaki', 'punkty', 'poziomice', 'teren', 'przeszkody']) if (r[k]) pliki.push(r[k].plik);
+  }
+  const juz = new Map((await api('GET', `${API}/releases/${wydanie.id}/assets?per_page=100`)).map((a) => [a.name, a]));
+  for (const plik of pliki) {
+    const sciezka = resolve(ROOT, 'build', plik);
+    const rozmiar = statSync(sciezka).size;
+    const stary = juz.get(plik);
+    if (stary && stary.size === rozmiar && stary.state === 'uploaded') {
+      console.log(`  ${plik}: już jest`);
+      continue;
+    }
+    if (stary) await api('DELETE', `${API}/releases/assets/${stary.id}`);
+    const odp = await fetch(`https://uploads.github.com/repos/${REPO}/releases/${wydanie.id}/assets?name=${encodeURIComponent(plik)}`, {
+      method: 'POST',
+      headers: { ...naglowki, 'Content-Type': 'application/octet-stream', 'Content-Length': String(rozmiar) },
+      body: createReadStream(sciezka),
+      duplex: 'half',
+    });
+    if (!odp.ok) throw new Error(`Wysyłanie ${plik}: HTTP ${odp.status} ${await odp.text()}`);
+    console.log(`  ${plik}: ${(rozmiar / 1e6).toFixed(1)} MB`);
+  }
+  await api('PATCH', `${API}/releases/${wydanie.id}`, { draft: false, make_latest: 'true' });
+  console.log(`Opublikowano ${wydanie.html_url.replace('/untagged-', '/tag/')}`);
+}
+
+main().catch((e) => {
+  console.error(e.message.replace(/Bearer \S+/g, 'Bearer ***'));
+  process.exit(1);
+});

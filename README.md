@@ -15,6 +15,9 @@ Gotowe paczki leżą w [Releases](../../releases). Aplikacja czyta
 | `<region>.pmtiles` | mapa bazowa regionu (wycinek [Protomaps Basemap](https://docs.protomaps.com/basemaps/downloads), schemat v4) |
 | `<region>-szlaki.geojson` | szlaki piesze z relacji OSM `route=hiking|foot`, kolor z `osmc:symbol` |
 | `<region>-punkty.geojson` | szczyty z rangą (izolacja), schroniska, chatki, przełęcze, wiaty, źródła, wieże i punkty widokowe (od formatu 2) |
+| `<region>-poziomice.pmtiles` | poziomice z Copernicus DEM GLO-30: z11 co 50 m, z12 co 10 m (od formatu 3) |
+| `<region>-teren.pmtiles` | model terenu (PNG terrarium, z8–z12) do cieniowania rzeźby i trasy na przełaj (od formatu 3) |
+| `<region>-przeszkody.geojson` | urwiska, woda, rzeki, piargi, skała i parki narodowe z OSM do trasy na przełaj (od formatu 3) |
 
 Pliki tras BRouter (`*.rd5`) aplikacja pobiera bezpośrednio z
 [brouter.de/brouter/segments4](https://brouter.de/brouter/segments4/).
@@ -34,9 +37,13 @@ BBOX=$(node -e "const r=require('./regiony.json').regiony.find(r=>r.id==='$REGIO
 pmtiles extract https://build.protomaps.com/20261126.pmtiles build/$REGION.pmtiles --bbox=$BBOX
 node narzedzia/szlaki.mjs $REGION build/$REGION-szlaki.geojson
 node narzedzia/punkty.mjs $REGION build/$REGION-punkty.geojson
+node narzedzia/przeszkody.mjs $REGION build/$REGION-przeszkody.geojson
+node narzedzia/poziomice.mjs $REGION --dem C:/TMP/mapy-pobrane/dem   # DEM pobierany raz do katalogu podręcznego
+node narzedzia/teren.mjs $REGION --dem C:/TMP/mapy-pobrane/dem
 node narzedzia/styl.mjs build/styl.json
-node narzedzia/katalog.mjs 2026-11-26 --wydanie dane-2026-11-27
+node narzedzia/katalog.mjs 2026-11-27 --wydanie dane-2026-11-27b
 npm test
+node narzedzia/wydaj.mjs   # szkic wydania, wysłanie plików, publikacja jako latest (token z git credential)
 ```
 
 Podgląd w przeglądarce: `node narzedzia/podglad.mjs 8765 wyspowy-gorce`, potem http://localhost:8765/.
@@ -45,5 +52,6 @@ Podgląd w przeglądarce: `node narzedzia/podglad.mjs 8765 wyspowy-gorce`, potem
 
 - Dane mapy i szlaków: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, licencja **ODbL**.
 - Mapa bazowa: [Protomaps](https://protomaps.com) (dane OSM, ODbL).
+- Poziomice i model terenu: Copernicus DEM GLO-30 © DLR e.V. 2010-2014 i © Airbus Defence and Space GmbH 2014-2018, udostępnione w ramach programu Copernicus przez UE i ESA.
 - Styl: na podstawie [`@protomaps/basemaps`](https://github.com/protomaps/basemaps) (BSD-3-Clause).
 - Kod narzędzi w tym repozytorium: MIT.
