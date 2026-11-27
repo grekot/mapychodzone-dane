@@ -162,8 +162,22 @@ export function zbudujStyl() {
   };
 }
 
+// Nazwy fontów bez spacji: na telefonie glify leżą w katalogach {GLIFY}/<font>/<zakres>.pbf
+// i są czytane przez file://, gdzie spacje w ścieżce wymagałyby kodowania adresu.
+export const FONTY = {
+  'Noto Sans Regular': 'NotoSans-Regular',
+  'Noto Sans Medium': 'NotoSans-Medium',
+  'Noto Sans Italic': 'NotoSans-Italic',
+};
+
+export function stylJson() {
+  let json = JSON.stringify(zbudujStyl());
+  for (const [z, na] of Object.entries(FONTY)) json = json.replaceAll(`"${z}"`, `"${na}"`);
+  return json;
+}
+
 const wyjscie = resolve(process.argv[2] || 'build/styl.json');
 mkdirSync(dirname(wyjscie), { recursive: true });
-const styl = zbudujStyl();
-writeFileSync(wyjscie, JSON.stringify(styl));
-console.log(`Styl: ${styl.layers.length} warstw → ${wyjscie}`);
+const json = stylJson();
+writeFileSync(wyjscie, json);
+console.log(`Styl: ${JSON.parse(json).layers.length} warstw → ${wyjscie}`);

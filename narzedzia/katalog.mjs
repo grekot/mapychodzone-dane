@@ -53,6 +53,7 @@ async function main() {
   const regiony = JSON.parse(readFileSync(resolve(ROOT, 'regiony.json'), 'utf8')).regiony;
   const katalog = {
     wersja: 1,
+    wydanie: `dane-${dataOsm}`,
     zbudowano: new Date().toISOString(),
     daneOsm: dataOsm,
     styl: await opisPliku('styl.json'),

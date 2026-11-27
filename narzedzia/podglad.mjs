@@ -38,7 +38,11 @@ fetch('/build/styl.json').then(r => r.text()).then(t => {
   t = t.replaceAll('{PACZKA}', baza + '/build/${region}.pmtiles')
        .replaceAll('{SZLAKI}', baza + '/build/${region}-szlaki.geojson')
        .replaceAll('{GLIFY}', 'https://protomaps.github.io/basemaps-assets/fonts')
-       .replaceAll('{SPRITE}', 'https://protomaps.github.io/basemaps-assets/sprites/v4');
+       .replaceAll('{SPRITE}', 'https://protomaps.github.io/basemaps-assets/sprites/v4')
+       // w stylu fonty mają nazwy bez spacji (jak katalogi na telefonie), serwer Protomaps – ze spacjami
+       .replaceAll('"NotoSans-Regular"', '"Noto Sans Regular"')
+       .replaceAll('"NotoSans-Medium"', '"Noto Sans Medium"')
+       .replaceAll('"NotoSans-Italic"', '"Noto Sans Italic"');
   const params = new URLSearchParams(location.search);
   const map = new maplibregl.Map({
     container: 'mapa', style: JSON.parse(t),
