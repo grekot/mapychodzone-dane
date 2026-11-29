@@ -5,7 +5,8 @@
 // Podstawa: styl „light” z @protomaps/basemaps (schemat kafelków Protomaps v4, nazwy po polsku),
 // do tego:
 //   - ścieżki i drogi leśne wyraźniejsze (brązowe), od zoomu 12,
-//   - jaśniejszy las, parki narodowe i rezerwaty tylko granicą (czytelniejsze szlaki i napisy),
+//   - las wyraźnie zielony na jasnym tle (polany i łąki prawie białe, jak na Mapy.com),
+//     parki narodowe i rezerwaty tylko granicą (czytelniejsze szlaki i napisy),
 //   - warstwa szlaków z pliku GeoJSON (narzedzia/szlaki.mjs) w kolorach PTTK, z przesunięciem,
 //     gdy kilka szlaków idzie tym samym odcinkiem,
 //   - warstwa punktów (narzedzia/punkty.mjs): szczyty według rangi już od małego zoomu,
@@ -236,7 +237,15 @@ export function zbudujStyl() {
     pois.filter = ['all', pois.filter, ['!=', ['get', 'kind'], 'peak']];
   }
 
-  // Czytelność: las jaśniejszy, parki narodowe i rezerwaty bez wypełnienia (tylko granica).
+  // Las wyraźnie odróżniony od polan (prośba z 29.11, porównanie z Mapy.com): tło – teren bez lasu,
+  // czyli też polany, których OSM zwykle nie opisuje – prawie białe, las średnio zielony, łąki jasne.
+  // Wcześniej (0.0.2) las był jaśniejszy, ale tło szare (#e2dfda) i różnica ginęła pod cieniowaniem.
+  // Parki narodowe i rezerwaty bez wypełnienia (tylko granica).
+  const TLO = '#f4f2ec';
+  const ziemia = baza.find((l) => l.id === 'earth');
+  if (ziemia) ziemia.paint['fill-color'] = TLO;
+  const tlo = baza.find((l) => l.id === 'background');
+  if (tlo) tlo.paint['background-color'] = TLO;
   const zielen = baza.find((l) => l.id === 'landuse_park');
   if (zielen) {
     zielen.filter = ['all', ['in', ['get', 'kind'], ['literal', zielen.filter.slice(2)]], ['!', ['in', ['get', 'kind'], ['literal', OBSZARY_CHRONIONE]]]];
@@ -244,9 +253,11 @@ export function zbudujStyl() {
       'match',
       ['get', 'kind'],
       ['forest', 'wood'],
-      '#cfe5c2',
-      ['scrub', 'grassland', 'grass'],
-      '#dcebd0',
+      '#bddca3',
+      'scrub',
+      '#d5e8c0',
+      ['grassland', 'grass'],
+      '#eef4e3',
       ['cemetery', 'park', 'golf_course'],
       '#c4e0c0',
       'glacier',
