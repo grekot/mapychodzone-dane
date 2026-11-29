@@ -178,7 +178,8 @@ function warstwyKropekPunktow() {
     kropka('punkty_zrodla', ['zrodlo'], 13, '#1e88e5', 2.6),
     kropka('punkty_wiaty', ['wiata'], 13, '#8d6e63', 2.6),
     kropka('punkty_widoki', ['widok'], 13, '#7b1fa2', 2.4),
-    kropka('punkty_przelecze', ['przelecz'], 11, '#ffffff', 2.4, '#4a3020'),
+    // przełęcze od z13: w Tatrach jest ich ok. 700, na z11–12 zasypywały mapę białymi kropkami
+    kropka('punkty_przelecze', ['przelecz'], 13, '#ffffff', 2.4, '#4a3020'),
     kropka('punkty_wieze', ['wieza'], 11, '#7b1fa2', 3.2),
     kropka('punkty_chatki', ['chatka'], 10, '#a1887f', 3.6),
     kropka('punkty_schroniska', ['schronisko'], 9, '#c62828', 4.2),
@@ -211,7 +212,7 @@ function warstwyNapisowPunktow() {
     napis('punkty_inne_napisy', typ('zrodlo', 'wiata', 'widok'), 14.5, { rozmiar: [10, 11], kolor: '#4e4e4e' }),
     napis('szczyty_4', szczyt(4), 13.5, { rozmiar: [10, 12], ikona: 'peak' }),
     napis('szczyty_3', szczyt(3), 12, { rozmiar: [10.5, 12.5], ikona: 'peak' }),
-    napis('przelecze_napisy', typ('przelecz'), 12.5, { rozmiar: [10, 11.5], kolor: '#5d4037', font: 'Noto Sans Italic' }),
+    napis('przelecze_napisy', typ('przelecz'), 13.5, { rozmiar: [10, 11.5], kolor: '#5d4037', font: 'Noto Sans Italic' }),
     napis('wieze_chatki_napisy', typ('wieza', 'chatka'), 12, { rozmiar: [10, 11.5], kolor: '#5d4037' }),
     napis('szczyty_2', szczyt(2), 10, { rozmiar: [11, 13], ikona: 'peak', font: 'Noto Sans Medium' }),
     napis('schroniska_napisy', typ('schronisko'), 10.5, { rozmiar: [11, 12.5], kolor: '#b71c1c', font: 'Noto Sans Medium' }),
