@@ -80,7 +80,7 @@ async function main() {
   };
   for (const r of regiony) {
     if (wybrane.length && !wybrane.includes(r.id)) continue;
-    const pliki = [`${r.id}.pmtiles`, `${r.id}-szlaki.geojson`, `${r.id}-punkty.geojson`, `${r.id}-poziomice.pmtiles`, `${r.id}-teren.pmtiles`, `${r.id}-przeszkody.geojson`];
+    const pliki = [`${r.id}.pmtiles`, `${r.id}-szlaki.pmtiles`, `${r.id}-punkty.geojson`, `${r.id}-poziomice.pmtiles`, `${r.id}-teren.pmtiles`, `${r.id}-przeszkody.geojson`];
     if (!pliki.every((p) => existsSync(resolve(BUILD, p)))) {
       console.warn(`Pomijam ${r.id}: brak któregoś z plików ${pliki.join(', ')}`);
       continue;

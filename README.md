@@ -13,7 +13,7 @@ Gotowe paczki leżą w [Releases](../../releases). Aplikacja czyta
 | `katalog.json` | lista regionów, rozmiary, sumy SHA-256, potrzebne pliki tras BRouter |
 | `styl.json` | styl mapy (MapLibre) ze znacznikami `{PACZKA}`, `{SZLAKI}`, `{PUNKTY}`, `{GLIFY}`, `{SPRITE}` podmienianymi w aplikacji |
 | `<region>.pmtiles` | mapa bazowa regionu (wycinek [Protomaps Basemap](https://docs.protomaps.com/basemaps/downloads), schemat v4) |
-| `<region>-szlaki.geojson` | szlaki piesze z relacji OSM `route=hiking|foot`, kolor z `osmc:symbol` |
+| `<region>-szlaki.pmtiles` | szlaki piesze z relacji OSM `route=hiking|foot`, kolor z `osmc:symbol`, jako kafelki wektorowe z8–14 (warstwa `szlaki`; z GeoJSON przez `szlaki_kafelki.mjs`) |
 | `<region>-punkty.geojson` | szczyty z rangą (izolacja), schroniska, chatki, przełęcze, wiaty, źródła, wieże i punkty widokowe (od formatu 2) |
 | `<region>-poziomice.pmtiles` | poziomice z Copernicus DEM GLO-30: z11 co 50 m, z12 co 10 m (od formatu 3) |
 | `<region>-teren.pmtiles` | model terenu (PNG terrarium, z8–z12) do cieniowania rzeźby i trasy na przełaj (od formatu 3) |
@@ -36,6 +36,7 @@ REGION=wyspowy-gorce
 BBOX=$(node -e "const r=require('./regiony.json').regiony.find(r=>r.id==='$REGION');console.log(r.bbox.join(','))")
 pmtiles extract https://build.protomaps.com/20261126.pmtiles build/$REGION.pmtiles --bbox=$BBOX
 node narzedzia/szlaki.mjs $REGION build/$REGION-szlaki.geojson
+node narzedzia/szlaki_kafelki.mjs $REGION        # → build/$REGION-szlaki.pmtiles
 node narzedzia/punkty.mjs $REGION build/$REGION-punkty.geojson
 node narzedzia/przeszkody.mjs $REGION build/$REGION-przeszkody.geojson
 node narzedzia/poziomice.mjs $REGION --dem C:/TMP/mapy-pobrane/dem   # DEM pobierany raz do katalogu podręcznego

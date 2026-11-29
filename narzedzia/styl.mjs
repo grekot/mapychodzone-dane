@@ -7,7 +7,8 @@
 //   - ścieżki i drogi leśne wyraźniejsze (brązowe), od zoomu 12,
 //   - las wyraźnie zielony na jasnym tle (polany i łąki prawie białe, jak na Mapy.com),
 //     parki narodowe i rezerwaty tylko granicą (czytelniejsze szlaki i napisy),
-//   - warstwa szlaków z pliku GeoJSON (narzedzia/szlaki.mjs) w kolorach PTTK, z przesunięciem,
+//   - warstwa szlaków z kafelków wektorowych (narzedzia/szlaki.mjs → szlaki_kafelki.mjs, warstwa „szlaki”)
+//     w kolorach PTTK, z przesunięciem,
 //     gdy kilka szlaków idzie tym samym odcinkiem,
 //   - warstwa punktów (narzedzia/punkty.mjs): szczyty według rangi już od małego zoomu,
 //     schroniska, chatki, przełęcze, wieże i punkty widokowe, wiaty, źródła,
@@ -18,7 +19,8 @@
 //
 // Aplikacja podmienia znaczniki na ścieżki plików na telefonie:
 //   {PACZKA}  plik .pmtiles regionu (źródło „protomaps”, adres pmtiles://{PACZKA})
-//   {SZLAKI}  plik GeoJSON szlaków regionu
+//   {SZLAKI}  plik .pmtiles szlaków regionu (źródło „szlaki”, adres pmtiles://{SZLAKI}); od 29.11.2026,
+//             wcześniej GeoJSON – aplikacja dla starych paczek zamienia źródło z powrotem na geojson
 //   {PUNKTY}  plik GeoJSON punktów regionu
 //   {POZIOMICE} plik .pmtiles poziomic regionu (źródło „poziomice”, adres pmtiles://{POZIOMICE})
 //   {TEREN}   plik .pmtiles modelu terenu (źródło „teren”, raster-dem terrarium, pmtiles://{TEREN})
@@ -288,6 +290,7 @@ export function zbudujStyl() {
     id: 'szlaki_obrys',
     type: 'line',
     source: 'szlaki',
+    'source-layer': 'szlaki',
     minzoom: 9,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: {
@@ -301,6 +304,7 @@ export function zbudujStyl() {
     id: 'szlaki',
     type: 'line',
     source: 'szlaki',
+    'source-layer': 'szlaki',
     minzoom: 9,
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: {
@@ -341,7 +345,7 @@ export function zbudujStyl() {
         url: 'pmtiles://{PACZKA}',
         attribution: `${OSM} · <a href="https://protomaps.com">Protomaps</a>`,
       },
-      szlaki: { type: 'geojson', data: '{SZLAKI}', attribution: OSM },
+      szlaki: { type: 'vector', url: 'pmtiles://{SZLAKI}', attribution: OSM },
       punkty: { type: 'geojson', data: '{PUNKTY}', attribution: OSM },
       poziomice: { type: 'vector', url: 'pmtiles://{POZIOMICE}', attribution: COPERNICUS },
       teren: { type: 'raster-dem', url: 'pmtiles://{TEREN}', encoding: 'terrarium', tileSize: 256, attribution: COPERNICUS },

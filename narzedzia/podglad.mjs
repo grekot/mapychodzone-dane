@@ -36,7 +36,7 @@ maplibregl.addProtocol('pmtiles', protokol.tile);
 fetch('/build/styl.json').then(r => r.text()).then(t => {
   const baza = location.origin;
   t = t.replaceAll('{PACZKA}', baza + '/build/${region}.pmtiles')
-       .replaceAll('{SZLAKI}', baza + '/build/${region}-szlaki.geojson')
+       .replaceAll('{SZLAKI}', baza + '/build/${region}-szlaki.pmtiles')
        .replaceAll('{PUNKTY}', baza + '/build/${region}-punkty.geojson')
        .replaceAll('{POZIOMICE}', baza + '/build/${region}-poziomice.pmtiles')
        .replaceAll('{TEREN}', baza + '/build/${region}-teren.pmtiles')
