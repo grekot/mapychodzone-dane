@@ -6,6 +6,7 @@
 // Właściwości:
 //   t  typ: szczyt, przelecz, schronisko, chatka, wiata, zrodlo, widok, wieza
 //   n  nazwa (name:pl, potem name)
+//   o  nazwa oryginalna (name), gdy inna niż n – np. „Lysá hora” przy „Łysa Góra”; do wyszukiwania
 //   e  wysokość w metrach (jeśli jest)
 //   r  ranga 1–4 (1 = najważniejsze), decyduje, od którego zoomu punkt widać:
 //      szczyty według izolacji (odległość do najbliższego wyższego szczytu),
@@ -97,7 +98,8 @@ export function doGeojson(osm, bbox) {
     const klucz = `${t}|${nazwa}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
     if (widziane.has(klucz)) continue;
     widziane.add(klucz);
-    punkty.push({ t, n: nazwa, e: wysokosc(tags.ele), lat, lon });
+    const oryginalna = (tags.name || '').trim();
+    punkty.push({ t, n: nazwa, o: oryginalna && oryginalna !== nazwa ? oryginalna : undefined, e: wysokosc(tags.ele), lat, lon });
   }
 
   const szczyty = punkty.filter((p) => p.t === 'szczyt');
@@ -108,6 +110,7 @@ export function doGeojson(osm, bbox) {
   const features = punkty.filter(wRegionie).map((p) => {
     const props = { t: p.t, r: p.r };
     if (p.n) props.n = p.n;
+    if (p.o) props.o = p.o;
     if (p.e != null) props.e = p.e;
     return {
       type: 'Feature',

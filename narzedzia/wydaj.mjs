@@ -7,6 +7,7 @@
 //   Ponowne uruchomienie dokończy szkic o tym samym tagu (pomija pliki już wysłane).
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,17 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'grekot/mapychodzone-dane';
 const API = `https://api.github.com/repos/${REPO}`;
+
+/** Suma SHA-256 pliku czytanego strumieniem (mapa tła ma ponad 800 MB). */
+function sha256(plik) {
+  return new Promise((ok, blad) => {
+    const h = createHash('sha256');
+    createReadStream(plik)
+      .on('data', (d) => h.update(d))
+      .on('end', () => ok(h.digest('hex')))
+      .on('error', blad);
+  });
+}
 
 function token() {
   const wynik = execFileSync('git', ['credential', 'fill'], { input: 'protocol=https\nhost=github.com\n\n', encoding: 'utf8' });
@@ -72,7 +84,10 @@ async function main() {
     const sciezka = resolve(ROOT, 'build', plik);
     const rozmiar = statSync(sciezka).size;
     const stary = juz.get(plik);
-    if (stary && stary.size === rozmiar && stary.state === 'uploaded') {
+    // ten sam plik: rozmiar i suma SHA-256 (GitHub podaje „digest”); sam rozmiar nie wystarcza,
+    // bo poprawiony plik może mieć tyle samo bajtów
+    const sha = await sha256(sciezka);
+    if (stary && stary.size === rozmiar && stary.state === 'uploaded' && (!stary.digest || stary.digest === `sha256:${sha}`)) {
       console.log(`  ${plik}: już jest`);
       continue;
     }
