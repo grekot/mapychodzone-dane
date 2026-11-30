@@ -41,7 +41,7 @@ test('pliki BRouter dla regionów górskich', () => {
   assert.deepEqual(rd5['bieszczady'], ['E20_N45']);
   assert.deepEqual(rd5['swietokrzyskie'], ['E20_N50']);
   const wszystkie = new Set(Object.values(rd5).flat());
-  assert.deepEqual([...wszystkie].sort(), ['E15_N45', 'E15_N50', 'E20_N45', 'E20_N50']);
+  assert.deepEqual([...wszystkie].sort(), ['E10_N45', 'E10_N50', 'E15_N45', 'E15_N50', 'E20_N45', 'E20_N50']);
 });
 
 import { doGeojson as punktyGeojson, rangaSzczytu, wysokosc, typPunktu } from '../narzedzia/punkty.mjs';

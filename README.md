@@ -24,7 +24,9 @@ Pliki tras BRouter (`*.rd5`) aplikacja pobiera bezpośrednio z
 
 ## Regiony
 
-Lista w [`regiony.json`](regiony.json): 7 paczek z polskimi górami, z pasem ok. 15 km za granicą.
+Lista w [`regiony.json`](regiony.json): 14 paczek – 7 z polskimi górami (z pasem ok. 15 km za granicą),
+3 słowackie i 4 czeskie (pole `grupa`: Polska, Słowacja, Czechy). Pozostałe pasma Europy są zaplanowane,
+ale na razie wstrzymane. Budowa regionów spoza Polski: `bash log/zbuduj_europa.sh` (wznawialna).
 
 ## Budowa paczki (Windows, Git Bash)
 
