@@ -28,11 +28,21 @@ async function main() {
   const t = token();
   const naglowki = { Authorization: `Bearer ${t}`, Accept: 'application/vnd.github+json', 'User-Agent': 'mapychodzone-dane' };
   const api = async (metoda, url, cialo) => {
-    const odp = await fetch(url, {
-      method: metoda,
-      headers: { ...naglowki, ...(cialo ? { 'Content-Type': 'application/json' } : {}) },
-      body: cialo ? JSON.stringify(cialo) : undefined,
-    });
+    // przy zapchanym łączu zapytanie potrafi nie dojść (UND_ERR_CONNECT_TIMEOUT): do 5 prób
+    let odp;
+    for (let proba = 1; ; proba++) {
+      try {
+        odp = await fetch(url, {
+          method: metoda,
+          headers: { ...naglowki, ...(cialo ? { 'Content-Type': 'application/json' } : {}) },
+          body: cialo ? JSON.stringify(cialo) : undefined,
+        });
+        break;
+      } catch (e) {
+        if (proba >= 5) throw e;
+        await new Promise((r) => setTimeout(r, 5000 * proba));
+      }
+    }
     if (!odp.ok) throw new Error(`${metoda} ${url}: HTTP ${odp.status} ${await odp.text()}`);
     return odp.status === 204 ? null : odp.json();
   };
@@ -66,13 +76,25 @@ async function main() {
       console.log(`  ${plik}: już jest`);
       continue;
     }
-    if (stary) await api('DELETE', `${API}/releases/assets/${stary.id}`);
-    const odp = await fetch(`https://uploads.github.com/repos/${REPO}/releases/${wydanie.id}/assets?name=${encodeURIComponent(plik)}`, {
-      method: 'POST',
-      headers: { ...naglowki, 'Content-Type': 'application/octet-stream', 'Content-Length': String(rozmiar) },
-      body: createReadStream(sciezka),
-      duplex: 'half',
-    });
+    // zerwane połączenie (np. po długiej wysyłce dużego pliku): do 3 prób, za każdym razem od nowa
+    let odp;
+    for (let proba = 1; ; proba++) {
+      const teraz = (await api('GET', `${API}/releases/${wydanie.id}/assets?per_page=100`)).find((a) => a.name === plik);
+      if (teraz) await api('DELETE', `${API}/releases/assets/${teraz.id}`);
+      try {
+        odp = await fetch(`https://uploads.github.com/repos/${REPO}/releases/${wydanie.id}/assets?name=${encodeURIComponent(plik)}`, {
+          method: 'POST',
+          headers: { ...naglowki, 'Content-Type': 'application/octet-stream', 'Content-Length': String(rozmiar) },
+          body: createReadStream(sciezka),
+          duplex: 'half',
+        });
+        break;
+      } catch (e) {
+        console.log(`  ${plik}: próba ${proba} nieudana (${e.message}${e.cause ? `: ${e.cause.code ?? e.cause.message}` : ''})`);
+        if (proba >= 3) throw e;
+        await new Promise((r) => setTimeout(r, 10000));
+      }
+    }
     if (!odp.ok) throw new Error(`Wysyłanie ${plik}: HTTP ${odp.status} ${await odp.text()}`);
     console.log(`  ${plik}: ${(rozmiar / 1e6).toFixed(1)} MB`);
   }
@@ -81,6 +103,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e.message.replace(/Bearer \S+/g, 'Bearer ***'));
+  console.error(`${e.message}${e.cause ? ` (${e.cause.code ?? e.cause.message})` : ''}`.replace(/Bearer \S+/g, 'Bearer ***'));
   process.exit(1);
 });
