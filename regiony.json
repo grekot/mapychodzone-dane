@@ -1,48 +1,582 @@
 {
   "wersja": 1,
-  "opis": "Regiony paczek map MapyChodzone. bbox = [lon_min, lat_min, lon_max, lat_max] (WGS84), z pasem ok. 15 km za granicą i zakładką między sąsiednimi paczkami.",
+  "opis": "Regiony paczek map MapyChodzone. bbox = [lon_min, lat_min, lon_max, lat_max] (WGS84). Polskie z pasem ok. 15 km za granicą; europejskie według pasma (pasma_europy.md). grupa = nagłówek na liście regionów w aplikacji.",
   "regiony": [
     {
       "id": "sudety",
       "nazwa": "Sudety",
       "opis": "Góry Izerskie, Karkonosze, Rudawy Janowickie, Kaczawskie, Wałbrzyskie, Sowie, Stołowe, Bystrzyckie, Orlickie, Masyw Śnieżnika, Złote, Opawskie",
-      "bbox": [15.0, 50.0, 17.95, 51.1]
+      "bbox": [
+        15,
+        50,
+        17.95,
+        51.1
+      ],
+      "grupa": "Polska"
     },
     {
       "id": "beskid-slaski-zywiecki",
       "nazwa": "Beskid Śląski, Żywiecki i Mały",
       "opis": "z Babią Górą i Pilskiem",
-      "bbox": [18.55, 49.3, 19.75, 49.95]
+      "bbox": [
+        18.55,
+        49.3,
+        19.75,
+        49.95
+      ],
+      "grupa": "Polska"
     },
     {
       "id": "wyspowy-gorce",
       "nazwa": "Beskid Makowski, Wyspowy i Gorce",
       "opis": "",
-      "bbox": [19.55, 49.45, 20.75, 49.95]
+      "bbox": [
+        19.55,
+        49.45,
+        20.75,
+        49.95
+      ],
+      "grupa": "Polska"
     },
     {
       "id": "tatry-pieniny",
       "nazwa": "Tatry, Podhale i Pieniny",
       "opis": "ze Spiszem, Orawą i całą słowacką stroną Tatr",
-      "bbox": [19.45, 49.0, 20.65, 49.55]
+      "bbox": [
+        19.45,
+        49,
+        20.65,
+        49.55
+      ],
+      "grupa": "Polska"
     },
     {
       "id": "sadecki-niski",
       "nazwa": "Beskid Sądecki i Niski",
       "opis": "",
-      "bbox": [20.35, 49.2, 22.35, 49.8]
+      "bbox": [
+        20.35,
+        49.2,
+        22.35,
+        49.8
+      ],
+      "grupa": "Polska"
     },
     {
       "id": "bieszczady",
       "nazwa": "Bieszczady",
       "opis": "z Górami Sanocko-Turczańskimi",
-      "bbox": [21.85, 48.95, 22.95, 49.7]
+      "bbox": [
+        21.85,
+        48.95,
+        22.95,
+        49.7
+      ],
+      "grupa": "Polska"
     },
     {
       "id": "swietokrzyskie",
       "nazwa": "Góry Świętokrzyskie",
       "opis": "",
-      "bbox": [20.3, 50.65, 21.5, 51.1]
+      "bbox": [
+        20.3,
+        50.65,
+        21.5,
+        51.1
+      ],
+      "grupa": "Polska"
+    },
+    {
+      "id": "alpy-mont-blanc",
+      "nazwa": "Mont Blanc i Chablais",
+      "opis": "Francja, Szwajcaria, Włochy",
+      "bbox": [
+        6.4,
+        45.6,
+        7.3,
+        46.2
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-vanoise-ecrins",
+      "nazwa": "Vanoise i Écrins",
+      "opis": "Francja",
+      "bbox": [
+        5.8,
+        44.6,
+        7.2,
+        45.6
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-nadmorskie",
+      "nazwa": "Alpy Nadmorskie",
+      "opis": "Mercantour; Francja, Włochy",
+      "bbox": [
+        6.5,
+        43.8,
+        7.7,
+        44.6
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-walijskie",
+      "nazwa": "Alpy Walijskie",
+      "opis": "Zermatt, Saas; Szwajcaria, Włochy",
+      "bbox": [
+        7,
+        45.85,
+        8.2,
+        46.4
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-bernenskie",
+      "nazwa": "Alpy Berneńskie",
+      "opis": "Jungfrau; Szwajcaria",
+      "bbox": [
+        7.2,
+        46.3,
+        8.6,
+        46.85
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-wloskie-zachodnie",
+      "nazwa": "Dolina Aosty, Gran Paradiso",
+      "opis": "Włochy",
+      "bbox": [
+        6.8,
+        45.3,
+        8,
+        45.95
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-gryzonskie",
+      "nazwa": "Gryzonia i Engadyna",
+      "opis": "Szwajcaria",
+      "bbox": [
+        8.6,
+        46.2,
+        10.5,
+        47.1
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-ortles-adamello",
+      "nazwa": "Ortles, Adamello, Brenta",
+      "opis": "Włochy",
+      "bbox": [
+        9.8,
+        45.9,
+        11.2,
+        46.65
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "dolomity",
+      "nazwa": "Dolomity",
+      "opis": "Włochy",
+      "bbox": [
+        11.2,
+        46.2,
+        12.6,
+        46.8
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-tyrolskie",
+      "nazwa": "Alpy Tyrolskie",
+      "opis": "Ötztal, Stubai, Zillertal; Austria, Włochy",
+      "bbox": [
+        10.4,
+        46.75,
+        12.2,
+        47.5
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-bawarskie",
+      "nazwa": "Alpy Bawarskie i Allgäu",
+      "opis": "Zugspitze; Niemcy, Austria",
+      "bbox": [
+        10,
+        47.25,
+        12.3,
+        47.75
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "wysokie-taury",
+      "nazwa": "Wysokie Taury",
+      "opis": "Grossglockner; Austria",
+      "bbox": [
+        12.2,
+        46.8,
+        13.6,
+        47.3
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-salzburskie",
+      "nazwa": "Berchtesgaden, Dachstein, Salzkammergut",
+      "opis": "Austria, Niemcy",
+      "bbox": [
+        12.8,
+        47.3,
+        14.4,
+        47.85
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "alpy-julijskie",
+      "nazwa": "Alpy Julijskie i Kamnickie",
+      "opis": "Triglav; Słowenia, Włochy, Austria",
+      "bbox": [
+        13.4,
+        46.15,
+        15,
+        46.65
+      ],
+      "grupa": "Alpy"
+    },
+    {
+      "id": "pireneje-zachodnie",
+      "nazwa": "Pireneje zachodnie i środkowe",
+      "opis": "Ordesa; Hiszpania, Francja",
+      "bbox": [
+        -2,
+        42.3,
+        0.8,
+        43.2
+      ],
+      "grupa": "Pireneje i Hiszpania"
+    },
+    {
+      "id": "pireneje-wschodnie",
+      "nazwa": "Pireneje wschodnie",
+      "opis": "Andora, Aigüestortes; Hiszpania, Francja, Andora",
+      "bbox": [
+        0.8,
+        42.2,
+        3.3,
+        42.9
+      ],
+      "grupa": "Pireneje i Hiszpania"
+    },
+    {
+      "id": "picos-de-europa",
+      "nazwa": "Picos de Europa",
+      "opis": "Hiszpania",
+      "bbox": [
+        -5.5,
+        42.95,
+        -4.4,
+        43.35
+      ],
+      "grupa": "Pireneje i Hiszpania"
+    },
+    {
+      "id": "sierra-nevada",
+      "nazwa": "Sierra Nevada",
+      "opis": "Hiszpania",
+      "bbox": [
+        -3.6,
+        36.9,
+        -2.8,
+        37.2
+      ],
+      "grupa": "Pireneje i Hiszpania"
+    },
+    {
+      "id": "korsyka",
+      "nazwa": "Korsyka",
+      "opis": "GR20; Francja",
+      "bbox": [
+        8.5,
+        41.35,
+        9.6,
+        43.05
+      ],
+      "grupa": "Wyspy"
+    },
+    {
+      "id": "madera",
+      "nazwa": "Madera",
+      "opis": "Portugalia",
+      "bbox": [
+        -17.3,
+        32.6,
+        -16.6,
+        32.9
+      ],
+      "grupa": "Wyspy"
+    },
+    {
+      "id": "islandia-laugavegur",
+      "nazwa": "Islandia: Landmannalaugar – Þórsmörk",
+      "opis": "Islandia",
+      "bbox": [
+        -19.6,
+        63.6,
+        -18.8,
+        64.15
+      ],
+      "grupa": "Wyspy"
+    },
+    {
+      "id": "abruzja",
+      "nazwa": "Abruzja",
+      "opis": "Gran Sasso, Majella; Włochy",
+      "bbox": [
+        13.2,
+        41.6,
+        14.3,
+        42.6
+      ],
+      "grupa": "Apeniny"
+    },
+    {
+      "id": "slowacja-srodkowa",
+      "nazwa": "Fatry, Niżne Tatry, Słowacki Raj",
+      "opis": "Słowacja",
+      "bbox": [
+        18.6,
+        48.65,
+        20.6,
+        49.3
+      ],
+      "grupa": "Karpaty"
+    },
+    {
+      "id": "czarnohora-gorgany",
+      "nazwa": "Czarnohora i Gorgany",
+      "opis": "Ukraina",
+      "bbox": [
+        23.6,
+        47.9,
+        24.9,
+        48.8
+      ],
+      "grupa": "Karpaty"
+    },
+    {
+      "id": "karpaty-rumunskie-polnocne",
+      "nazwa": "Rodniańskie, Marmaroskie, Kelemen",
+      "opis": "Rumunia",
+      "bbox": [
+        23.8,
+        46.9,
+        25.6,
+        47.9
+      ],
+      "grupa": "Karpaty"
+    },
+    {
+      "id": "fogarasze-bucegi",
+      "nazwa": "Fogarasze, Piatra Craiului, Bucegi",
+      "opis": "Rumunia",
+      "bbox": [
+        24.2,
+        45.25,
+        25.8,
+        45.75
+      ],
+      "grupa": "Karpaty"
+    },
+    {
+      "id": "retezat-parang",
+      "nazwa": "Retezat i Parang",
+      "opis": "Rumunia",
+      "bbox": [
+        22.6,
+        45.2,
+        24,
+        45.6
+      ],
+      "grupa": "Karpaty"
+    },
+    {
+      "id": "rila-pirin",
+      "nazwa": "Riła i Piryn",
+      "opis": "Bułgaria",
+      "bbox": [
+        23.1,
+        41.45,
+        23.9,
+        42.3
+      ],
+      "grupa": "Bałkany i Grecja"
+    },
+    {
+      "id": "durmitor-prokletije",
+      "nazwa": "Durmitor i Góry Przeklęte",
+      "opis": "Czarnogóra, Albania, Kosowo",
+      "bbox": [
+        19,
+        42.3,
+        20.2,
+        43.3
+      ],
+      "grupa": "Bałkany i Grecja"
+    },
+    {
+      "id": "olimp",
+      "nazwa": "Olimp",
+      "opis": "Grecja",
+      "bbox": [
+        22.2,
+        40,
+        22.6,
+        40.25
+      ],
+      "grupa": "Bałkany i Grecja"
+    },
+    {
+      "id": "szkocja-highlands",
+      "nazwa": "Szkocja: Highlands",
+      "opis": "Ben Nevis, Cairngorms, Skye; Wielka Brytania",
+      "bbox": [
+        -6.4,
+        56.4,
+        -3,
+        57.6
+      ],
+      "grupa": "Wyspy Brytyjskie"
+    },
+    {
+      "id": "lake-district",
+      "nazwa": "Lake District",
+      "opis": "Wielka Brytania",
+      "bbox": [
+        -3.4,
+        54.3,
+        -2.8,
+        54.7
+      ],
+      "grupa": "Wyspy Brytyjskie"
+    },
+    {
+      "id": "snowdonia",
+      "nazwa": "Snowdonia",
+      "opis": "Eryri; Wielka Brytania",
+      "bbox": [
+        -4.3,
+        52.6,
+        -3.6,
+        53.3
+      ],
+      "grupa": "Wyspy Brytyjskie"
+    },
+    {
+      "id": "jotunheimen-rondane",
+      "nazwa": "Jotunheimen i Rondane",
+      "opis": "Norwegia",
+      "bbox": [
+        7.5,
+        61,
+        10.2,
+        62.2
+      ],
+      "grupa": "Skandynawia"
+    },
+    {
+      "id": "lofoty",
+      "nazwa": "Lofoty",
+      "opis": "Norwegia",
+      "bbox": [
+        12.8,
+        67.8,
+        15.8,
+        68.6
+      ],
+      "grupa": "Skandynawia"
+    },
+    {
+      "id": "kungsleden-sarek",
+      "nazwa": "Kungsleden, Sarek, Abisko",
+      "opis": "Szwecja",
+      "bbox": [
+        16.5,
+        67.2,
+        19,
+        68.5
+      ],
+      "grupa": "Skandynawia"
+    },
+    {
+      "id": "szumawa",
+      "nazwa": "Szumawa i Las Bawarski",
+      "opis": "Czechy, Niemcy",
+      "bbox": [
+        12.8,
+        48.6,
+        14.2,
+        49.3
+      ],
+      "grupa": "Średnie góry"
+    },
+    {
+      "id": "saksonska-szwajcaria",
+      "nazwa": "Szwajcaria Saksońsko-Czeska",
+      "opis": "Niemcy, Czechy",
+      "bbox": [
+        13.9,
+        50.75,
+        14.5,
+        51
+      ],
+      "grupa": "Średnie góry"
+    },
+    {
+      "id": "harz",
+      "nazwa": "Harz",
+      "opis": "Niemcy",
+      "bbox": [
+        10.3,
+        51.6,
+        11,
+        51.95
+      ],
+      "grupa": "Średnie góry"
+    },
+    {
+      "id": "szwarcwald",
+      "nazwa": "Szwarcwald",
+      "opis": "Niemcy",
+      "bbox": [
+        7.7,
+        47.6,
+        8.6,
+        48.7
+      ],
+      "grupa": "Średnie góry"
+    },
+    {
+      "id": "wogezy",
+      "nazwa": "Wogezy",
+      "opis": "Francja",
+      "bbox": [
+        6.7,
+        47.7,
+        7.4,
+        48.6
+      ],
+      "grupa": "Średnie góry"
     }
   ]
 }

@@ -89,6 +89,7 @@ async function main() {
       id: r.id,
       nazwa: r.nazwa,
       opis: r.opis,
+      grupa: r.grupa ?? 'Polska',
       bbox: r.bbox,
       mapa: await opisPliku(pliki[0]),
       szlaki: await opisPliku(pliki[1]),
