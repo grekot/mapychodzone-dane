@@ -53,6 +53,7 @@ async function main() {
   console.log(`Szkic wydania ${tag} (id ${wydanie.id})`);
 
   const pliki = ['katalog.json', katalog.styl.plik];
+  if (katalog.tlo) pliki.push(katalog.tlo.plik);
   for (const r of katalog.regiony) {
     for (const k of ['mapa', 'szlaki', 'punkty', 'poziomice', 'teren', 'przeszkody']) if (r[k]) pliki.push(r[k].plik);
   }

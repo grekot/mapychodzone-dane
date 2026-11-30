@@ -14,6 +14,11 @@
 //   3 – do tego poziomice (<region>-poziomice.pmtiles, narzedzia/poziomice.mjs), model terenu do
 //       cieniowania (<region>-teren.pmtiles, narzedzia/teren.mjs), znaczniki {POZIOMICE}, {TEREN}
 //       i przeszkody do trasy na przełaj (<region>-przeszkody.geojson, narzedzia/przeszkody.mjs).
+//
+// Mapa tła (pole „tlo”, opcjonalne): build/tlo.pmtiles – mapa bazowa Protomaps dla całej Polski,
+// Słowacji i Czech do zoomu TLO.maxZoom, tylko do czytania online; wypełnia miejsca poza regionami.
+//   pmtiles extract https://build.protomaps.com/<data>.pmtiles build/tlo.pmtiles \
+//     --bbox=12.0,47.7,24.2,54.9 --maxzoom=<TLO.maxZoom>
 
 import { readFileSync, writeFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -23,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = resolve(ROOT, 'build');
 export const FORMAT = 3;
+export const TLO = { bbox: [12.0, 47.7, 24.2, 54.9], maxZoom: 12 };
 
 /** Kwadraty BRouter 5×5° (np. E20_N45) pokrywające bbox [w, s, e, n]. */
 export function plikiRd5(bbox) {
@@ -99,6 +105,9 @@ async function main() {
       przeszkody: await opisPliku(pliki[5]),
       rd5: plikiRd5(r.bbox),
     });
+  }
+  if (existsSync(resolve(BUILD, 'tlo.pmtiles'))) {
+    katalog.tlo = { ...(await opisPliku('tlo.pmtiles')), bbox: TLO.bbox, maxZoom: TLO.maxZoom };
   }
   writeFileSync(resolve(BUILD, 'katalog.json'), JSON.stringify(katalog, null, 2));
   console.log(`Katalog (${wydanie}): ${katalog.regiony.map((r) => r.id).join(', ') || '(pusty)'} → build/katalog.json`);
