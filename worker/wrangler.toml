@@ -1,0 +1,12 @@
+# Worker przed bucketem R2 z danymi map (worker/src/index.js). Wysyłka: npx wrangler deploy (w katalogu worker).
+name = "mapychodzone-dane"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+
+# adres https://mapychodzone-dane.<subdomena>.workers.dev; bez adresów podglądu wersji
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "DANE"
+bucket_name = "mapychodzone-dane"
