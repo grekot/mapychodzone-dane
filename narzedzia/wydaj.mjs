@@ -1,16 +1,20 @@
-// Wydanie paczek w GitHub Releases: build/katalog.json + wszystkie pliki z katalogu.
+// Wydanie paczek: GitHub Releases (pobieranie regionów do telefonu), potem Cloudflare R2
+// (mapa online na stronie i w telefonie, przez Workera tylko dla zalogowanych; narzedzia/r2.mjs).
 //
 // Użycie: node narzedzia/wydaj.mjs
 //   Tag i opis z build/katalog.json (pole „wydanie”). Token z `git credential fill` (github.com),
 //   nigdzie nie zapisywany. Wydanie powstaje jako szkic, pliki są wysyłane, a na końcu szkic
 //   jest publikowany jako „latest” – aplikacja nie zobaczy niepełnego wydania.
-//   Ponowne uruchomienie dokończy szkic o tym samym tagu (pomija pliki już wysłane).
+//   Ponowne uruchomienie dokończy szkic o tym samym tagu (pomija pliki już wysłane), a gdy wydanie
+//   jest już opublikowane, tylko dośle brakujące pliki do R2.
+//   R2: klucze w .r2.env; bez tego pliku wysyłka do R2 jest pomijana (z ostrzeżeniem).
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ustawienia as ustawieniaR2, wyslij as wyslijDoR2 } from './r2.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'grekot/mapychodzone-dane';
@@ -70,7 +74,10 @@ async function main() {
   ].join('\n');
 
   let wydanie = (await api('GET', `${API}/releases?per_page=30`)).find((w) => w.tag_name === tag);
-  if (wydanie && !wydanie.draft) throw new Error(`Wydanie ${tag} już jest opublikowane`);
+  if (wydanie && !wydanie.draft) {
+    console.log(`Wydanie ${tag} w GitHub Releases już jest opublikowane`);
+    return r2();
+  }
   wydanie ??= await api('POST', `${API}/releases`, { tag_name: tag, name: tag, body: opis, draft: true });
   console.log(`Szkic wydania ${tag} (id ${wydanie.id})`);
 
@@ -115,6 +122,17 @@ async function main() {
   }
   await api('PATCH', `${API}/releases/${wydanie.id}`, { draft: false, make_latest: 'true' });
   console.log(`Opublikowano ${wydanie.html_url.replace('/untagged-', '/tag/')}`);
+  await r2();
+}
+
+/** Te same pliki do bucketu R2 (katalog na końcu: mapa online nie zobaczy go bez plików). */
+async function r2() {
+  if (!existsSync(resolve(ROOT, '.r2.env'))) {
+    console.log('UWAGA: brak .r2.env, dane NIE trafiły do R2 (mapa online ma stare dane)');
+    return;
+  }
+  console.log('Cloudflare R2:');
+  await wyslijDoR2(ustawieniaR2());
 }
 
 main().catch((e) => {

@@ -1,7 +1,7 @@
 // Dane map w Cloudflare R2: stąd strona i telefon (bez pobranego regionu) czytają mapę kawałkami.
 // Bucket jest prywatny; czytać można tylko przez Workera (worker/), który wpuszcza zalogowanych.
 //
-// Użycie:
+// Użycie (wysyłkę robi też narzedzia/wydaj.mjs po wydaniu w GitHub Releases):
 //   node narzedzia/r2.mjs wyslij   wysyła build/: styl, mapę tła i pliki regionów z katalog.json,
 //                                  na końcu katalog.json (aplikacja nie zobaczy katalogu bez plików)
 //   node narzedzia/r2.mjs sprawdz  czy w buckecie są wszystkie pliki z katalogu (rozmiar i suma)
@@ -18,7 +18,8 @@ import { Upload } from '@aws-sdk/lib-storage';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-function ustawienia() {
+/** Klucze i nazwa bucketu z .r2.env. */
+export function ustawienia() {
   const u = {};
   for (const linia of readFileSync(resolve(ROOT, '.r2.env'), 'utf8').split(/\r?\n/)) {
     const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(linia);
@@ -92,7 +93,8 @@ async function wyslijPlik(s3, u, plik, sha) {
   }
 }
 
-async function wyslij(u) {
+/** Wysyła build/ do bucketu (pomija pliki już wysłane), na końcu katalog.json. */
+export async function wyslij(u) {
   const s3 = klient(u);
   const katalog = JSON.parse(readFileSync(resolve(ROOT, 'build/katalog.json'), 'utf8'));
   let bajty = 0;
@@ -129,7 +131,8 @@ async function sprawdz(u) {
   console.log(`Worker bez tokenu: HTTP ${bez.status} (ma być 401), CORS: ${bez.headers.get('access-control-allow-origin')}`);
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('r2.mjs')) {
+// uruchomiony wprost (nie zaimportowany przez wydaj.mjs)
+if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === resolve(process.argv[1]).toLowerCase()) {
   const polecenie = process.argv[2];
   const akcje = { wyslij, sprawdz };
   if (!akcje[polecenie]) {
