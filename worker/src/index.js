@@ -7,6 +7,10 @@
 // Opcjonalnie zmienna DOZWOLENI (uid po przecinku) zawęża dostęp do wybranych kont.
 //
 // Odczyt obsługuje Range (PMTiles czyta archiwa kawałkami), HEAD i warunki ETag. CORS dla strony.
+//
+// /protomaps/{z}/{x}/{y}.mvt: mapa bazowa poza regionami (tryb online) z API Protomaps. Klucz API
+// jest sekretem Workera (PROTOMAPS_KLUCZ, `npx wrangler secret put PROTOMAPS_KLUCZ`), więc nie trafia
+// do aplikacji; kafelki dostaje tylko zalogowany, a Cloudflare trzyma je w pamięci podręcznej.
 
 export const PROJEKT = 'zakupy-8ec54';
 const KLUCZE_GOOGLE = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
@@ -109,6 +113,28 @@ function naglowkiCors(origin) {
   };
 }
 
+const API_PROTOMAPS = 'https://api.protomaps.com/tiles/v4';
+const ZOOM_PROTOMAPS = 15;
+
+/** Kafelek mapy bazowej z API Protomaps (z/x/y już sprawdzone przez wywołującego). */
+async function protomaps(sciezka, env, cors, metoda) {
+  const m = /^protomaps\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.mvt$/.exec(sciezka);
+  const [z, x, y] = m ? [+m[1], +m[2], +m[3]] : [];
+  if (!m || z > ZOOM_PROTOMAPS || x >= 2 ** z || y >= 2 ** z) return odpowiedz(404, 'Nie ma takiego kafelka', cors);
+  if (!env.PROTOMAPS_KLUCZ) return odpowiedz(503, 'Brak klucza Protomaps w Workerze', cors);
+  const odp = await fetch(`${API_PROTOMAPS}/${z}/${x}/${y}.mvt?key=${encodeURIComponent(env.PROTOMAPS_KLUCZ)}`, {
+    // ten sam kafelek dla wszystkich: pamięć podręczna Cloudflare na tydzień
+    cf: { cacheEverything: true, cacheTtl: 7 * 86400 },
+  });
+  const h = new Headers(cors);
+  h.set('Content-Type', 'application/x-protobuf');
+  h.set('Cache-Control', 'private, max-age=86400');
+  // pusty kafelek (morze, brak danych) to nie błąd
+  if (odp.status === 404 || odp.status === 204) return new Response(null, { status: 204, headers: h });
+  if (!odp.ok) return odpowiedz(502, `Protomaps: HTTP ${odp.status}`, cors);
+  return new Response(metoda === 'HEAD' ? null : odp.body, { status: 200, headers: h });
+}
+
 function odpowiedz(status, tekst, cors, dodatkowe = {}) {
   return new Response(tekst, { status, headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8', ...dodatkowe } });
 }
@@ -126,6 +152,7 @@ export default {
     if (dozwoleni.length && !dozwoleni.includes(uid)) return odpowiedz(403, 'To konto nie ma dostępu do map', cors);
 
     const klucz = decodeURIComponent(new URL(request.url).pathname.slice(1));
+    if (klucz.startsWith('protomaps/')) return protomaps(klucz, env, cors, request.method);
     if (!klucz || klucz.includes('..') || klucz.includes('/')) return odpowiedz(404, 'Nie ma takiego pliku', cors);
 
     const h = new Headers(cors);

@@ -115,3 +115,32 @@ test('DOZWOLENI zawęża dostęp do wybranych kont', async () => {
   );
   assert.equal(o.status, 403);
 });
+
+test('protomaps: mapa bazowa z API z kluczem Workera, tylko dla zalogowanych', async () => {
+  const pytania = [];
+  const prawdziwy = globalThis.fetch;
+  globalThis.fetch = async (url, opcje) => {
+    pytania.push(String(url));
+    if (String(url).includes('/0/0/0.mvt')) return new Response(null, { status: 404 });
+    return new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+  };
+  try {
+    const kafel = (sciezka, naglowki, e = { ...env, PROTOMAPS_KLUCZ: 'tajny' }) =>
+      worker.fetch(new Request(`https://w.example/${sciezka}`, { headers: naglowki }), e);
+    assert.equal((await kafel('protomaps/14/9086/5555.mvt', {})).status, 401);
+    assert.equal(pytania.length, 0, 'bez tokenu nie pyta Protomaps');
+    const t = { Authorization: `Bearer ${await token({})}`, Origin: 'https://mapychodzone.web.app' };
+    const o = await kafel('protomaps/14/9086/5555.mvt', t);
+    assert.equal(o.status, 200);
+    assert.deepEqual([...new Uint8Array(await o.arrayBuffer())], [1, 2, 3]);
+    assert.equal(o.headers.get('access-control-allow-origin'), 'https://mapychodzone.web.app');
+    assert.equal(pytania.at(-1), 'https://api.protomaps.com/tiles/v4/14/9086/5555.mvt?key=tajny');
+    assert.equal((await kafel('protomaps/0/0/0.mvt', t)).status, 204, 'brak kafelka w API');
+    assert.equal((await kafel('protomaps/16/1/1.mvt', t)).status, 404, 'powyżej z15');
+    assert.equal((await kafel('protomaps/2/4/1.mvt', t)).status, 404, 'x poza siatką');
+    assert.equal((await kafel('protomaps/1/1/a.mvt', t)).status, 404);
+    assert.equal((await kafel('protomaps/1/1/1.mvt', t, env)).status, 503, 'bez klucza');
+  } finally {
+    globalThis.fetch = prawdziwy;
+  }
+});
