@@ -292,6 +292,29 @@ function wyrazneGranice(granica) {
   ];
 }
 
+/** Nazwa do pierwszego „ / ” (nazwy wielojęzyczne w OSM: Tyrol Południowy, Karyntia, Friuli). */
+const pierwszaNazwa = [
+  'let',
+  'nazwa',
+  ['to-string', ['get', 'name']],
+  [
+    'let',
+    'ukosnik',
+    ['index-of', ' / ', ['var', 'nazwa']],
+    ['case', ['>', ['var', 'ukosnik'], 0], ['slice', ['var', 'nazwa'], 0, ['var', 'ukosnik']], ['var', 'nazwa']],
+  ],
+];
+
+export function czytelneMiejscowosci(warstwa) {
+  // pismo łacińskie (brak „script”): polska nazwa albo pierwsza z nazw; inne pisma jak w Protomaps
+  // (nazwa łacińska i lokalna). Podmiana [get, name] w całym wyrażeniu Protomaps nie działała:
+  // MapLibre Native odrzucał je bez komunikatu i nazw nie było wcale.
+  warstwa.layout['text-field'] = ['case', ['has', 'script'], warstwa.layout['text-field'], ['coalesce', ['get', 'name:pl'], pierwszaNazwa]];
+  // miasta (population_rank od 9, ok. 10 tys. mieszkańców) grubiej
+  warstwa.layout['text-font'] = ['case', ['>=', ['get', 'population_rank'], 9], ['literal', ['NotoSans-Medium']], ['literal', ['NotoSans-Regular']]];
+  warstwa.paint = { 'text-color': '#262626', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6, 'text-halo-blur': 0.3 };
+}
+
 export function zbudujStyl() {
   const baza = layers('protomaps', namedFlavor('light'), { lang: 'pl' });
 
@@ -310,6 +333,12 @@ export function zbudujStyl() {
   // i cieniowaniem. Aplikacja (stylMozaiki w lib/dane/mozaika.dart) robi to samo ze stylem starszych wydań.
   const granica = baza.findIndex((l) => l.id === 'boundaries_country');
   if (granica >= 0) baza.splice(granica, 1, ...wyrazneGranice(baza[granica]));
+
+  // Nazwy miejscowości czytelniej (prośba z 2.12.2026, Tarvisio): ciemniejsze, na białej obwódce,
+  // miasta grubszym krojem; z nazw wielojęzycznych tylko pierwsza („Camporosso / Saifnitz /
+  // Žabnice / Čamparos” → „Camporosso”).
+  const miejscowosci = baza.find((l) => l.id === 'places_locality');
+  if (miejscowosci) czytelneMiejscowosci(miejscowosci);
 
   // Szczyty pokazuje własna warstwa punktów, więc z POI bazy je usuwamy.
   const pois = baza.find((l) => l.id === 'pois');

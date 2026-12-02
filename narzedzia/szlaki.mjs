@@ -6,7 +6,8 @@
 // Jedna cecha (Feature) = jeden odcinek drogi (way) w jednej relacji szlaku. Gdy kilka szlaków
 // biegnie tym samym odcinkiem, każdy dostaje własny indeks `i` z `n`, a styl mapy przesuwa
 // linie obok siebie (line-offset). Kolejność na odcinku: czerwony, niebieski, zielony,
-// żółty, czarny, reszta (jak ważność szlaków PTTK).
+// żółty, czarny, reszta (jak ważność szlaków PTTK). Do kafelków idzie jedna linia na kolor
+// ([jedenNaKolor]): w Alpach jedną ścieżką biegnie nieraz kilka szlaków tego samego koloru.
 //
 // Właściwości (krótkie klucze, żeby plik był mały):
 //   k  kolor szlaku (nazwa: red, blue, green, yellow, black, ...)
@@ -93,6 +94,40 @@ export function doGeojson(osm) {
     });
   }
   return { type: 'FeatureCollection', features, _odcinki: odcinki.size };
+}
+
+/**
+ * Jedna cecha na kolor na odcinku (nazwy i numery szlaków tego koloru razem), z nowymi i/n.
+ * Pod Monte Lussari ścieżką biegną trzy niebieskie szlaki pielgrzymie, czerwony CAI i dwa bez
+ * koloru: sześć równoległych linii (w tym trzy niebieskie) zamiast trzech; w terenie i tak widać
+ * jeden znak niebieski. Odcinek rozpoznaje po tych samych współrzędnych (cechy z [doGeojson]).
+ */
+export function jedenNaKolor(geojson) {
+  const odcinki = new Map();
+  for (const f of geojson.features) {
+    const klucz = f.geometry.type + JSON.stringify(f.geometry.coordinates);
+    const o = odcinki.get(klucz);
+    if (o) o.push(f);
+    else odcinki.set(klucz, [f]);
+  }
+  const features = [];
+  for (const o of odcinki.values()) {
+    const kolory = [];
+    for (const f of o.sort((a, b) => (a.properties.i ?? 0) - (b.properties.i ?? 0))) {
+      const p = f.properties;
+      const ten = kolory.find((k) => k.properties.k === p.k);
+      if (!ten) {
+        kolory.push({ ...f, properties: { ...p } });
+        continue;
+      }
+      const q = ten.properties;
+      if (p.s && !(q.s ?? '').split(' · ').includes(p.s)) q.s = q.s ? `${q.s} · ${p.s}` : p.s;
+      if (p.r && !(q.r ?? '').split(', ').includes(p.r)) q.r = q.r ? `${q.r}, ${p.r}` : p.r;
+    }
+    kolory.forEach((f, i) => Object.assign(f.properties, { i, n: kolory.length }));
+    features.push(...kolory);
+  }
+  return { ...geojson, features };
 }
 
 function pobierz(bbox) {

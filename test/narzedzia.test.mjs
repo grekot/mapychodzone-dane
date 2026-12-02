@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { kolorSzlaku, doGeojson } from '../narzedzia/szlaki.mjs';
+import { kolorSzlaku, doGeojson, jedenNaKolor } from '../narzedzia/szlaki.mjs';
+import { czytelneMiejscowosci } from '../narzedzia/styl.mjs';
 import { plikiRd5 } from '../narzedzia/katalog.mjs';
 
 test('kolor szlaku z osmc:symbol, potem z colour', () => {
@@ -31,6 +32,43 @@ test('szlaki na wspólnym odcinku dostają indeksy w kolejności PTTK', () => {
   assert.deepEqual(na10.map((f) => [f.properties.k, f.properties.i]), [['red', 0], ['yellow', 1]]);
   assert.equal(gj.features.length, 3); // 2 na odcinku 10 + 1 na 11; proponowany i peron pominięte
   assert.equal(gj.features.find((f) => f.properties.n === 1).properties.r, 'GSB');
+});
+
+test('jedna linia na kolor: trzy niebieskie szlaki pod Monte Lussari to jedna niebieska', () => {
+  const geom = [
+    { lat: 46.50, lon: 13.54 },
+    { lat: 46.49, lon: 13.54 },
+  ];
+  const rel = (id, tags) => ({ type: 'relation', id, tags, members: [{ type: 'way', ref: 10, role: '', geometry: geom }] });
+  const gj = doGeojson({
+    elements: [
+      rel(141530, { 'osmc:symbol': 'red:red:white_stripe:613:black', ref: '613' }),
+      rel(8552845, { 'osmc:symbol': 'blue:blue::α:white', name: 'Cammino Celeste' }),
+      rel(17653320, { 'osmc:symbol': 'blue:blue:shell_modern', name: 'Jakobova pot' }),
+      rel(7233567, { 'osmc:symbol': 'blue:white:blue_circle', ref: 'VertSPDT' }),
+      rel(2791249, { name: 'Sentiero del Pellegrino' }),
+      rel(12684904, { name: 'Alpe Adria Trail R4' }),
+    ],
+  });
+  assert.equal(gj.features.length, 6);
+  const linie = jedenNaKolor(gj).features.map((f) => f.properties);
+  assert.deepEqual(linie.map((p) => [p.k, p.i, p.n]), [['red', 0, 3], ['blue', 1, 3], ['gray', 2, 3]]);
+  assert.equal(linie[1].s, 'Cammino Celeste · Jakobova pot');
+  assert.equal(linie[1].r, 'VertSPDT');
+  assert.equal(linie[2].s, 'Sentiero del Pellegrino · Alpe Adria Trail R4');
+  // inny odcinek (inne współrzędne) osobno
+  const dwa = jedenNaKolor({ type: 'FeatureCollection', features: [gj.features[0], { ...gj.features[1], geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } }] });
+  assert.deepEqual(dwa.features.map((f) => [f.properties.k, f.properties.i, f.properties.n]), [['red', 0, 1], ['blue', 0, 1]]);
+});
+
+test('nazwy miejscowości: tylko pierwsza z wielojęzycznych, ciemniej, miasta grubiej', () => {
+  const w = { layout: { 'text-field': ['format', ['coalesce', ['get', 'name:pl'], ['get', 'name']], {}, ['case', ['is-supported-script', ['get', 'name']], 'a', 'b']] }, paint: {} };
+  czytelneMiejscowosci(w);
+  const tekst = JSON.stringify(w.layout['text-field']);
+  assert.ok(tekst.includes('"index-of"," / "'));
+  assert.deepEqual(w.layout['text-field'].slice(0, 2), ['case', ['has', 'script']]);
+  assert.ok(tekst.includes('["is-supported-script",["get","name"]]'));
+  assert.equal(w.paint['text-halo-color'], '#ffffff');
 });
 
 test('pliki BRouter dla regionów górskich', () => {

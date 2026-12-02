@@ -19,15 +19,16 @@ import { DatabaseSync } from 'node:sqlite';
 import geojsonvt from 'geojson-vt';
 import vtpbf from 'vt-pbf';
 import { kafelki } from './poziomice.mjs';
+import { jedenNaKolor } from './szlaki.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const ZOOM_MIN = 8;
 export const ZOOM_MAX = 14;
 const EXTENT = 4096;
 
-/** Kafelki MVT (gzip) z GeoJSON szlaków: [[z, x, y, bajty], …] tylko niepuste. */
+/** Kafelki MVT (gzip) z GeoJSON szlaków: [[z, x, y, bajty], …] tylko niepuste; jedna linia na kolor. */
 export function kafelkiSzlakow(geojson, bbox, { zMin = ZOOM_MIN, zMax = ZOOM_MAX } = {}) {
-  const indeks = geojsonvt(geojson, { maxZoom: zMax, indexMaxZoom: zMax, tolerance: 2, extent: EXTENT, buffer: 64 });
+  const indeks = geojsonvt(jedenNaKolor(geojson), { maxZoom: zMax, indexMaxZoom: zMax, tolerance: 2, extent: EXTENT, buffer: 64 });
   const wynik = [];
   for (let z = zMin; z <= zMax; z++) {
     for (const [x, y] of kafelki(bbox, z)) {
