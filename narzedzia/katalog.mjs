@@ -19,6 +19,10 @@
 // Słowacji i Czech do zoomu TLO.maxZoom, tylko do czytania online; wypełnia miejsca poza regionami.
 //   pmtiles extract https://build.protomaps.com/<data>.pmtiles build/tlo.pmtiles \
 //     --bbox=12.0,47.7,24.2,54.9 --maxzoom=<TLO.maxZoom>
+//
+// Szlaki Europy (pole „szlakiEuropa”, opcjonalne): build/szlaki-europa.pmtiles z narzedzia/szlaki_europa.mjs
+// (zasięg w build/szlaki-europa.json) – szlaki poza regionami, tylko do czytania online (R2 przez Workera,
+// nie GitHub: plik może mieć ponad 2 GB, a tyle wynosi limit pliku wydania).
 
 import { readFileSync, writeFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -108,6 +112,10 @@ async function main() {
   }
   if (existsSync(resolve(BUILD, 'tlo.pmtiles'))) {
     katalog.tlo = { ...(await opisPliku('tlo.pmtiles')), bbox: TLO.bbox, maxZoom: TLO.maxZoom };
+  }
+  if (existsSync(resolve(BUILD, 'szlaki-europa.pmtiles'))) {
+    const { bbox } = JSON.parse(readFileSync(resolve(BUILD, 'szlaki-europa.json'), 'utf8'));
+    katalog.szlakiEuropa = { ...(await opisPliku('szlaki-europa.pmtiles')), bbox };
   }
   writeFileSync(resolve(BUILD, 'katalog.json'), JSON.stringify(katalog, null, 2));
   console.log(`Katalog (${wydanie}): ${katalog.regiony.map((r) => r.id).join(', ') || '(pusty)'} → build/katalog.json`);

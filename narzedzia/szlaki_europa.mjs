@@ -9,7 +9,7 @@
 //   osmium add-locations-to-ways -n szlaki-europa.osm.pbf -o szlaki-europa-wsp.osm.pbf
 //   node narzedzia/szlaki_europa.mjs komorki <plik-osm.pbf> <katalog-opl> > komorki.json
 //   osmium extract -c komorki.json -s complete_ways szlaki-europa-wsp.osm.pbf
-//   node narzedzia/szlaki_europa.mjs kafelki <katalog-opl>          # → build/szlaki-europa.pmtiles
+//   node narzedzia/szlaki_europa.mjs kafelki <katalog-opl>          # → build/szlaki-europa.pmtiles (+ .json z zasięgiem)
 //
 // Komórki to kafelki z6 (ok. 5,6°): każda daje swoje kafelki z8–14 w całości, więc całej Europy
 // nie trzeba trzymać w pamięci. Wycinek komórki jest trochę większy (ZAPAS), bo kafelek przy
@@ -17,7 +17,7 @@
 //
 // Dane: © OpenStreetMap contributors, licencja ODbL.
 
-import { createReadStream, existsSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { execFileSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
@@ -177,6 +177,8 @@ async function zbudujKafelki(katalog) {
   rmSync(pmtiles, { force: true });
   execFileSync(process.env.PMTILES || 'pmtiles', ['convert', mbtiles, pmtiles], { stdio: 'inherit' });
   rmSync(mbtiles, { force: true });
+  // zasięg dla katalogu (narzedzia/katalog.mjs → szlakiEuropa.bbox)
+  writeFileSync(resolve(ROOT, 'build/szlaki-europa.json'), JSON.stringify({ bbox: zasieg.map((v) => Number(v.toFixed(4))) }));
   console.log(`Szlaki Europy: ${ile} kafelków, ok. ${szlakow} szlaków (z powtórzeniami na granicach komórek), ${(statSync(pmtiles).size / 1e6).toFixed(0)} MB PMTiles`);
 }
 

@@ -14,7 +14,8 @@ test('R2: lista plików z katalogu (styl, tło, wszystkie warstwy regionów)', (
   const katalog = {
     styl: p('styl.json'),
     tlo: p('tlo.pmtiles'),
+    szlakiEuropa: { ...p('szlaki-europa.pmtiles'), bbox: [0, 0, 1, 1] },
     regiony: [{ mapa: p('a.pmtiles'), szlaki: p('a-szlaki.pmtiles'), punkty: p('a-punkty.geojson') }],
   };
-  assert.deepEqual(plikiKatalogu(katalog).map((x) => x.plik), ['styl.json', 'tlo.pmtiles', 'a.pmtiles', 'a-szlaki.pmtiles', 'a-punkty.geojson']);
+  assert.deepEqual(plikiKatalogu(katalog).map((x) => x.plik), ['styl.json', 'tlo.pmtiles', 'szlaki-europa.pmtiles', 'a.pmtiles', 'a-szlaki.pmtiles', 'a-punkty.geojson']);
 });

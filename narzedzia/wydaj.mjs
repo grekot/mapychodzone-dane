@@ -87,7 +87,7 @@ async function main() {
   if (popraw && !wydanie) throw new Error(`--popraw: nie ma wydania ${tag}`);
   if (popraw) console.log(`Poprawka opublikowanego wydania ${tag}: tylko zmienione pliki`);
   wydanie ??= await api('POST', `${API}/releases`, { tag_name: tag, name: tag, body: opis, draft: true });
-  console.log(`Szkic wydania ${tag} (id ${wydanie.id})`);
+  console.log(`${wydanie.draft ? 'Szkic wydania' : 'Wydanie'} ${tag} (id ${wydanie.id})`);
 
   const pliki = [katalog.styl.plik];
   if (katalog.tlo) pliki.push(katalog.tlo.plik);

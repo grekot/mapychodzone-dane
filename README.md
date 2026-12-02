@@ -19,6 +19,11 @@ Gotowe paczki leżą w [Releases](../../releases). Aplikacja czyta
 | `<region>-teren.pmtiles` | model terenu (PNG terrarium, z8–z12) do cieniowania rzeźby i trasy na przełaj (od formatu 3) |
 | `<region>-przeszkody.geojson` | urwiska, woda, rzeki, piargi, skała i parki narodowe z OSM do trasy na przełaj (od formatu 3) |
 
+Poza GitHubem, tylko w R2 (czytane online przez Workera): `szlaki-europa.pmtiles` – szlaki piesze
+całej Europy w tym samym formacie co `<region>-szlaki.pmtiles` (pole `szlakiEuropa` w katalogu; plik
+może mieć ponad 2 GB, czyli więcej niż limit pliku wydania). Aplikacja rysuje nimi szlaki poza regionami
+i na ich granicach zamiast obrazków Waymarked Trails.
+
 Pliki tras BRouter (`*.rd5`) aplikacja pobiera bezpośrednio z
 [brouter.de/brouter/segments4](https://brouter.de/brouter/segments4/).
 
@@ -53,6 +58,12 @@ Poprawka opublikowanego wydania bez przebudowy map (np. nowe punkty i styl): prz
 `node narzedzia/katalog.mjs <data> --wydanie <ten sam tag>`, potem `node narzedzia/wydaj.mjs --popraw`
 (podmienia tylko pliki o innej sumie SHA-256, katalog na końcu; telefon przy aktualizacji regionu
 pobiera tylko je). Punkty: `OSM_PAMIEC=<katalog>` zapamiętuje odpowiedzi Overpass do ponownego użycia.
+
+Szlaki Europy (kilka godzin; osmium w Dockerze, bo nie ma go dla Windows): opis kroków na początku
+[`narzedzia/szlaki_europa.mjs`](narzedzia/szlaki_europa.mjs). Plik OSM Europy z Geofabrik (ok. 36 GB),
+osmium zostawia z niego relacje szlaków (ok. 0,7 GB) i tnie je na komórki z6 (OPL), a skrypt robi z nich
+`build/szlaki-europa.pmtiles` i `build/szlaki-europa.json` (zasięg dla katalogu). W Git Bash przed
+`docker run` z katalogami w konfiguracji osmium: `MSYS_NO_PATHCONV=1` (inaczej `/d/opl` staje się `D:/opl`).
 
 Podgląd w przeglądarce: `node narzedzia/podglad.mjs 8765 wyspowy-gorce`, potem http://localhost:8765/.
 
