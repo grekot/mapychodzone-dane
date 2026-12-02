@@ -267,6 +267,42 @@ function warstwyNapisowPunktow() {
   ];
 }
 
+/**
+ * Szczyty z mapy bazowej (Protomaps, nazwa i wysokość z OSM) poza pobranymi regionami: tam nie ma
+ * naszej warstwy punktów, a w Słowenii czy Alpach mapa była bez nazw szczytów (2.12.2026). Pod
+ * naszymi napisami: w regionie ten sam szczyt z warstwy punktów wygrywa kolizję, więc nie ma go dwa
+ * razy. Protomaps ma szczyty w kafelkach od z11–13 (min_zoom 12–14 zależnie od ważności).
+ */
+export function szczytyBazy() {
+  return {
+    id: 'szczyty_baza',
+    type: 'symbol',
+    source: 'protomaps',
+    'source-layer': 'pois',
+    minzoom: 11,
+    filter: ['all', ['==', ['get', 'kind'], 'peak'], ['has', 'name'], ['>=', ['zoom'], ['-', ['coalesce', ['get', 'min_zoom'], 14], 1]]],
+    layout: {
+      'icon-image': 'peak',
+      'icon-size': 0.8,
+      'text-font': ['Noto Sans Regular'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 11, 10.5, 16, 12.5],
+      'text-field': [
+        'format',
+        ['coalesce', ['get', 'name:pl'], pierwszaNazwa],
+        {},
+        ['case', ['has', 'elevation'], ['concat', '\n', ['to-string', ['round', ['to-number', ['get', 'elevation']]]], ' m'], ''],
+        { 'font-scale': 0.85 },
+      ],
+      'text-variable-anchor': ['top', 'bottom', 'right', 'left'],
+      'text-radial-offset': 0.7,
+      'text-max-width': 8,
+      'text-optional': true,
+      'symbol-sort-key': ['-', 0, ['coalesce', ['to-number', ['get', 'elevation']], 0]],
+    },
+    paint: { 'text-color': '#3e2a1c', ...HALO },
+  };
+}
+
 // Granica państwa: fioletowa przerywana linia na jasnej, szerokiej wstędze (jak na mapach turystycznych).
 function wyrazneGranice(granica) {
   return [
@@ -437,6 +473,7 @@ export function zbudujStyl() {
     ...warstwyKropekPunktow(),
     warstwaOpisowPoziomic(),
     ...baza.slice(pierwszyNapis),
+    szczytyBazy(),
     ...warstwyNapisowPunktow(),
   ];
 
