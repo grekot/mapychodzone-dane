@@ -183,6 +183,44 @@ function warstwyKropekPunktow() {
     kropka('punkty_wieze', ['wieza'], 11, '#7b1fa2', 3.2),
     kropka('punkty_chatki', ['chatka'], 10, '#a1887f', 3.6),
     kropka('punkty_schroniska', ['schronisko'], 9, '#c62828', 4.2),
+    // parking: niebieskie kółko z białym „P” (prośba z 2.12.2026; tylko parkingi przy szlakach):
+    // przy początku lub końcu szlaku (r 3) od z12, inne (np. w mieście na szlaku) od z14
+    ...parking(3, 12),
+    ...parking(4, 14),
+  ];
+}
+
+function parking(ranga, minzoom) {
+  const filtr = ['all', ['==', ['get', 't'], 'parking'], ['==', ['get', 'r'], ranga]];
+  return [
+    {
+      id: `punkty_parkingi_${ranga}`,
+      type: 'circle',
+      source: 'punkty',
+      minzoom,
+      filter: filtr,
+      paint: {
+        'circle-color': '#1565c0',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 5.5, 16, 8.8],
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': 1.2,
+      },
+    },
+    {
+      id: `punkty_parkingi_${ranga}_p`,
+      type: 'symbol',
+      source: 'punkty',
+      minzoom,
+      filter: filtr,
+      layout: {
+        'text-field': 'P',
+        'text-font': ['Noto Sans Medium'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 12, 8.5, 16, 13.5],
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+      },
+      paint: { 'text-color': '#ffffff' },
+    },
   ];
 }
 
@@ -208,7 +246,16 @@ function warstwyNapisowPunktow() {
   };
   const szczyt = (r) => ['all', ['==', ['get', 't'], 'szczyt'], ['==', ['get', 'r'], r]];
   const typ = (...t) => ['in', ['get', 't'], ['literal', t]];
+  const parkingi = napis('parkingi_napisy', typ('parking'), 15, { rozmiar: [10, 11], kolor: '#0d47a1' });
+  parkingi.layout['text-field'] = [
+    'case',
+    ['has', 'p'],
+    ['concat', ['coalesce', ['get', 'n'], 'Parking'], ' · płatny'],
+    ['coalesce', ['get', 'n'], ''],
+  ];
+  parkingi.layout['text-radial-offset'] = 1;
   return [
+    parkingi,
     napis('punkty_inne_napisy', typ('zrodlo', 'wiata', 'widok'), 14.5, { rozmiar: [10, 11], kolor: '#4e4e4e' }),
     napis('szczyty_4', szczyt(4), 13.5, { rozmiar: [10, 12], ikona: 'peak' }),
     napis('szczyty_3', szczyt(3), 12, { rozmiar: [10.5, 12.5], ikona: 'peak' }),
@@ -217,6 +264,31 @@ function warstwyNapisowPunktow() {
     napis('szczyty_2', szczyt(2), 10, { rozmiar: [11, 13], ikona: 'peak', font: 'Noto Sans Medium' }),
     napis('schroniska_napisy', typ('schronisko'), 10.5, { rozmiar: [11, 12.5], kolor: '#b71c1c', font: 'Noto Sans Medium' }),
     napis('szczyty_1', szczyt(1), 8, { rozmiar: [12, 14.5], ikona: 'peak', font: 'Noto Sans Medium', kolor: '#2b1a10' }),
+  ];
+}
+
+// Granica państwa: fioletowa przerywana linia na jasnej, szerokiej wstędze (jak na mapach turystycznych).
+function wyrazneGranice(granica) {
+  return [
+    {
+      ...granica,
+      id: 'boundaries_country_wstega',
+      layout: { 'line-join': 'round' },
+      paint: {
+        'line-color': '#d59ce6',
+        'line-opacity': 0.6,
+        'line-width': ['interpolate', ['linear'], ['zoom'], 3, 2, 7, 4, 10, 7, 14, 11],
+      },
+    },
+    {
+      ...granica,
+      layout: { 'line-join': 'round' },
+      paint: {
+        'line-color': '#7a2a90',
+        'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.9, 7, 1.4, 10, 2, 14, 2.8],
+        'line-dasharray': [4, 2],
+      },
+    },
   ];
 }
 
@@ -233,6 +305,11 @@ export function zbudujStyl() {
       'line-dasharray': [3, 2],
     };
   }
+
+  // Granice państw wyraźnie (prośba z 2.12.2026): w bazie szara linia ~1 px ginęła pod lasem
+  // i cieniowaniem. Aplikacja (stylMozaiki w lib/dane/mozaika.dart) robi to samo ze stylem starszych wydań.
+  const granica = baza.findIndex((l) => l.id === 'boundaries_country');
+  if (granica >= 0) baza.splice(granica, 1, ...wyrazneGranice(baza[granica]));
 
   // Szczyty pokazuje własna warstwa punktów, więc z POI bazy je usuwamy.
   const pois = baza.find((l) => l.id === 'pois');

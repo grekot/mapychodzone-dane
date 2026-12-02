@@ -8,6 +8,11 @@
 //   Ponowne uruchomienie dokończy szkic o tym samym tagu (pomija pliki już wysłane), a gdy wydanie
 //   jest już opublikowane, tylko dośle brakujące pliki do R2.
 //   R2: klucze w .r2.env; bez tego pliku wysyłka do R2 jest pomijana (z ostrzeżeniem).
+//
+// node narzedzia/wydaj.mjs --popraw
+//   Poprawka opublikowanego wydania (np. nowe punkty i styl bez przebudowy map): podmienia w nim
+//   tylko pliki o innej sumie SHA-256 (katalog.json na końcu), potem R2. Telefon po sumach
+//   w katalogu pobiera przy aktualizacji regionu tylko zmienione pliki.
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -74,18 +79,23 @@ async function main() {
   ].join('\n');
 
   let wydanie = (await api('GET', `${API}/releases?per_page=30`)).find((w) => w.tag_name === tag);
-  if (wydanie && !wydanie.draft) {
+  const popraw = process.argv.includes('--popraw');
+  if (wydanie && !wydanie.draft && !popraw) {
     console.log(`Wydanie ${tag} w GitHub Releases już jest opublikowane`);
     return r2();
   }
+  if (popraw && !wydanie) throw new Error(`--popraw: nie ma wydania ${tag}`);
+  if (popraw) console.log(`Poprawka opublikowanego wydania ${tag}: tylko zmienione pliki`);
   wydanie ??= await api('POST', `${API}/releases`, { tag_name: tag, name: tag, body: opis, draft: true });
   console.log(`Szkic wydania ${tag} (id ${wydanie.id})`);
 
-  const pliki = ['katalog.json', katalog.styl.plik];
+  const pliki = [katalog.styl.plik];
   if (katalog.tlo) pliki.push(katalog.tlo.plik);
   for (const r of katalog.regiony) {
     for (const k of ['mapa', 'szlaki', 'punkty', 'poziomice', 'teren', 'przeszkody']) if (r[k]) pliki.push(r[k].plik);
   }
+  // katalog na końcu: przy poprawce telefon nie może zobaczyć nowych sum przed nowymi plikami
+  pliki.push('katalog.json');
   const juz = new Map((await api('GET', `${API}/releases/${wydanie.id}/assets?per_page=100`)).map((a) => [a.name, a]));
   for (const plik of pliki) {
     const sciezka = resolve(ROOT, 'build', plik);
@@ -120,8 +130,10 @@ async function main() {
     if (!odp.ok) throw new Error(`Wysyłanie ${plik}: HTTP ${odp.status} ${await odp.text()}`);
     console.log(`  ${plik}: ${(rozmiar / 1e6).toFixed(1)} MB`);
   }
-  await api('PATCH', `${API}/releases/${wydanie.id}`, { draft: false, make_latest: 'true' });
-  console.log(`Opublikowano ${wydanie.html_url.replace('/untagged-', '/tag/')}`);
+  if (wydanie.draft) {
+    await api('PATCH', `${API}/releases/${wydanie.id}`, { draft: false, make_latest: 'true' });
+    console.log(`Opublikowano ${wydanie.html_url.replace('/untagged-', '/tag/')}`);
+  }
   await r2();
 }
 

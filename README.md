@@ -14,7 +14,7 @@ Gotowe paczki leżą w [Releases](../../releases). Aplikacja czyta
 | `styl.json` | styl mapy (MapLibre) ze znacznikami `{PACZKA}`, `{SZLAKI}`, `{PUNKTY}`, `{GLIFY}`, `{SPRITE}` podmienianymi w aplikacji |
 | `<region>.pmtiles` | mapa bazowa regionu (wycinek [Protomaps Basemap](https://docs.protomaps.com/basemaps/downloads), schemat v4) |
 | `<region>-szlaki.pmtiles` | szlaki piesze z relacji OSM `route=hiking|foot`, kolor z `osmc:symbol`, jako kafelki wektorowe z8–14 (warstwa `szlaki`; z GeoJSON przez `szlaki_kafelki.mjs`) |
-| `<region>-punkty.geojson` | szczyty z rangą (izolacja), schroniska, chatki, przełęcze, wiaty, źródła, wieże i punkty widokowe (od formatu 2) |
+| `<region>-punkty.geojson` | szczyty z rangą (izolacja), schroniska, chatki, przełęcze, wiaty, źródła, wieże i punkty widokowe (od formatu 2), parkingi ogólnodostępne do 300 m od szlaku (od 2.12.2026; najbliższy początkowi szlaku ma rangę 3) |
 | `<region>-poziomice.pmtiles` | poziomice z Copernicus DEM GLO-30: z11 co 50 m, z12 co 10 m (od formatu 3) |
 | `<region>-teren.pmtiles` | model terenu (PNG terrarium, z8–z12) do cieniowania rzeźby i trasy na przełaj (od formatu 3) |
 | `<region>-przeszkody.geojson` | urwiska, woda, rzeki, piargi, skała i parki narodowe z OSM do trasy na przełaj (od formatu 3) |
@@ -48,6 +48,11 @@ node narzedzia/katalog.mjs 2026-11-27 --wydanie dane-2026-11-27b
 npm test
 node narzedzia/wydaj.mjs   # szkic wydania, wysłanie plików, publikacja jako latest (token z git credential)
 ```
+
+Poprawka opublikowanego wydania bez przebudowy map (np. nowe punkty i styl): przebudować te pliki,
+`node narzedzia/katalog.mjs <data> --wydanie <ten sam tag>`, potem `node narzedzia/wydaj.mjs --popraw`
+(podmienia tylko pliki o innej sumie SHA-256, katalog na końcu; telefon przy aktualizacji regionu
+pobiera tylko je). Punkty: `OSM_PAMIEC=<katalog>` zapamiętuje odpowiedzi Overpass do ponownego użycia.
 
 Podgląd w przeglądarce: `node narzedzia/podglad.mjs 8765 wyspowy-gorce`, potem http://localhost:8765/.
 
