@@ -187,8 +187,10 @@ test('przeszkody: typy z tagów OSM, pierścienie relacji, linie i wielokąty', 
 import { writeFileSync as zapisz, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as polacz } from 'node:path';
-import { czytajOpl, odkoduj, granice, kafelkiKomorki, komorki } from '../narzedzia/szlaki_europa.mjs';
+import { czytajOpl, odkoduj, granice, kafelkiKomorki, komorkiProstokata, dziel } from '../narzedzia/szlaki_europa.mjs';
+import { readFileSync as czytajPlik, readdirSync as pliki } from 'node:fs';
 import { doGeojson as szlakiGeojson } from '../narzedzia/szlaki.mjs';
+import { kafelkiSzlakow } from '../narzedzia/szlaki_kafelki.mjs';
 
 test('szlaki Europy: OPL z osmium → te same szlaki co z Overpass, kafelki tylko z komórki z6', async () => {
   assert.equal(odkoduj('Szlak%20%im.%2c%Kowalskiego'), 'Szlak im.,Kowalskiego');
@@ -215,10 +217,38 @@ test('szlaki Europy: OPL z osmium → te same szlaki co z Overpass, kafelki tylk
   );
   const [w, s, e, n] = granice(6, 35, 21);
   assert.ok(w < 20 && e > 20.02 && s < 49.5 && n > 49.52);
-  const kafle = kafelkiKomorki(gj, 35, 21);
+  const kafle = [...kafelkiKomorki(gj, 35, 21)];
+  // po kawałkach z8 te same kafelki co z całej komórki naraz
+  assert.deepEqual(kafle.map(([z, x, y]) => `${z}/${x}/${y}`).sort(), kafelkiSzlakow(gj, granice(6, 35, 21)).filter(([z, x, y]) => x >> (z - 6) === 35 && y >> (z - 6) === 21).map(([z, x, y]) => `${z}/${x}/${y}`).sort());
   assert.ok(kafle.length > 0);
   assert.ok(kafle.every(([z, x, y]) => x >> (z - 6) === 35 && y >> (z - 6) === 21));
-  const k = komorki([19, 49, 21, 50], '/d/opl');
-  assert.equal(k.directory, '/d/opl');
-  assert.ok(k.extracts.some((x) => x.output === 'z6-35-21.opl'));
+  // komórki z6: Tatry tylko w 35/21, droga przez granicę komórek (22.5°) w obu
+  assert.deepEqual(komorkiProstokata([20.0, 49.5, 20.02, 49.52]), [35 * 64 + 21]);
+  assert.deepEqual(komorkiProstokata([22.4, 49.5, 22.6, 49.52]), [35 * 64 + 21, 36 * 64 + 21]);
+});
+
+test('szlaki Europy: podział OPL na komórki – droga tam, gdzie leży, relacja przy swoich drogach', async () => {
+  const kat = mkdtempSync(polacz(tmpdir(), 'dziel-'));
+  const plik = polacz(kat, 'wszystko.opl');
+  zapisz(
+    plik,
+    [
+      'w10 Thighway=path Nn1x20.0y49.5,n2x20.01y49.51',
+      'w11 Thighway=path Nn3x22.4y49.5,n4x22.6y49.5',
+      'w12 Thighway=path Nn5x13.6y46.5,n6x13.61y46.51',
+      'r100 Troute=hiking Mw10@,w11@',
+      'r101 Troute=hiking Mw12@,n5@guidepost',
+      'r102 Troute=hiking Mw999@',
+      '',
+    ].join('\n'),
+  );
+  const wynik = polacz(kat, 'opl');
+  await dziel(plik, wynik);
+  const komorka = (x, y) => czytajPlik(polacz(wynik, `z6-${x}-${y}.opl`), 'utf8').trim().split('\n').map((l) => l.split(' ')[0]);
+  assert.deepEqual(pliki(wynik).sort(), ['z6-34-22.opl', 'z6-35-21.opl', 'z6-36-21.opl']);
+  assert.deepEqual(komorka(35, 21), ['w10', 'w11', 'r100']);
+  assert.deepEqual(komorka(36, 21), ['w11', 'r100']);
+  assert.deepEqual(komorka(34, 22), ['w12', 'r101']);
+  const osm = await czytajOpl(polacz(wynik, 'z6-35-21.opl'));
+  assert.equal(osm.elements[0].members[1].geometry.length, 2);
 });

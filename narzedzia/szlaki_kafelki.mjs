@@ -50,7 +50,7 @@ function main() {
   const pmtiles = resolve(ROOT, `build/${id}-szlaki.pmtiles`);
   rmSync(mbtiles, { force: true });
   const db = new DatabaseSync(mbtiles);
-  db.exec('CREATE TABLE metadata (name TEXT, value TEXT); CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER, tile_data BLOB);');
+  db.exec('CREATE TABLE metadata (name TEXT, value TEXT); CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, tile_row INTEGER, tile_data BLOB); CREATE UNIQUE INDEX tile_index ON tiles (zoom_level, tile_column, tile_row);');
   const wstaw = db.prepare('INSERT INTO tiles VALUES (?, ?, ?, ?)');
   let bajty = 0;
   const lista = kafelkiSzlakow(geojson, region.bbox);

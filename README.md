@@ -61,9 +61,9 @@ pobiera tylko je). Punkty: `OSM_PAMIEC=<katalog>` zapamiętuje odpowiedzi Overpa
 
 Szlaki Europy (kilka godzin; osmium w Dockerze, bo nie ma go dla Windows): opis kroków na początku
 [`narzedzia/szlaki_europa.mjs`](narzedzia/szlaki_europa.mjs). Plik OSM Europy z Geofabrik (ok. 36 GB),
-osmium zostawia z niego relacje szlaków (ok. 0,7 GB) i tnie je na komórki z6 (OPL), a skrypt robi z nich
-`build/szlaki-europa.pmtiles` i `build/szlaki-europa.json` (zasięg dla katalogu). W Git Bash przed
-`docker run` z katalogami w konfiguracji osmium: `MSYS_NO_PATHCONV=1` (inaczej `/d/opl` staje się `D:/opl`).
+osmium zostawia z niego relacje szlaków (ok. 0,7 GB) i zapisuje je jako tekst OPL, skrypt dzieli go na
+komórki z6 i robi z nich `build/szlaki-europa.pmtiles` i `build/szlaki-europa.json` (zasięg dla katalogu).
+W Git Bash przed `docker run`: `MSYS_NO_PATHCONV=1` (inaczej ścieżki w kontenerze, np. `/d`, stają się `D:/`).
 
 Podgląd w przeglądarce: `node narzedzia/podglad.mjs 8765 wyspowy-gorce`, potem http://localhost:8765/.
 
