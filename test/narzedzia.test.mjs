@@ -44,7 +44,46 @@ test('pliki BRouter dla regionów górskich', () => {
   assert.deepEqual([...wszystkie].sort(), ['E10_N45', 'E10_N50', 'E15_N45', 'E15_N50', 'E20_N45', 'E20_N50']);
 });
 
-import { doGeojson as punktyGeojson, rangaSzczytu, wysokosc, typPunktu } from '../narzedzia/punkty.mjs';
+import { doGeojson as punktyGeojson, rangaSzczytu, wysokosc, typPunktu, blisko, koncowkiSzlakow } from '../narzedzia/punkty.mjs';
+
+test('punkty: parkingi tylko ogólnodostępne i przy szlaku, płatne oznaczone', () => {
+  assert.equal(typPunktu({ amenity: 'parking' }), 'parking');
+  assert.equal(typPunktu({ amenity: 'parking', access: 'customers' }), null);
+  assert.equal(typPunktu({ amenity: 'parking', access: 'private' }), null);
+  assert.equal(typPunktu({ amenity: 'parking', parking: 'underground' }), null);
+  // szlak wzdłuż równoleżnika 49.5 od 20.0 do 20.1
+  const szlaki = { features: [{ geometry: { type: 'LineString', coordinates: [[20.0, 49.5], [20.1, 49.5]] } }] };
+  const przy = blisko(szlaki);
+  assert.equal(przy(20.05, 49.5015), true); // ok. 170 m
+  assert.equal(przy(20.05, 49.504), false); // ok. 440 m
+  assert.equal(przy(20.1025, 49.5), true); // za końcem szlaku, ok. 180 m
+  const osm = {
+    elements: [
+      { type: 'way', center: { lat: 49.501, lon: 20.003 }, tags: { amenity: 'parking', name: 'Parking pod szlakiem', fee: 'yes' } },
+      { type: 'node', lat: 49.5005, lon: 20.06, tags: { amenity: 'parking' } }, // bez nazwy, przy szlaku
+      { type: 'node', lat: 49.55, lon: 20.06, tags: { amenity: 'parking', name: 'Daleko' } },
+    ],
+  };
+  // trasa z dwóch odcinków: końce 20.0 i 20.1, styk w 20.05 to nie koniec
+  const dwa = {
+    features: [
+      { properties: { id: 1 }, geometry: { type: 'LineString', coordinates: [[20.0, 49.5], [20.05, 49.5]] } },
+      { properties: { id: 1 }, geometry: { type: 'LineString', coordinates: [[20.05, 49.5], [20.1, 49.5]] } },
+    ],
+  };
+  assert.deepEqual(koncowkiSzlakow(dwa).features.map((f) => f.geometry.coordinates[0]), [[20.0, 49.5], [20.1, 49.5]]);
+  const koncowki = koncowkiSzlakow(dwa).features.map((f) => f.geometry.coordinates[0]);
+  // drugi parking przy tym samym początku, dalej niż pierwszy: tylko najbliższy dostaje rangę 3
+  osm.elements.push({ type: 'node', lat: 49.5, lon: 20.004, tags: { amenity: 'parking', name: 'Drugi' } });
+  const gj = punktyGeojson(osm, [20.0, 49.4, 20.2, 49.6], { przy, koncowki });
+  assert.deepEqual(gj.features.map((f) => f.properties), [
+    { t: 'parking', r: 3, n: 'Parking pod szlakiem', p: 1 }, // ok. 250 m od początku szlaku
+    { t: 'parking', r: 4 }, // przy szlaku, 4 km od końców
+    { t: 'parking', r: 4, n: 'Drugi' }, // ok. 290 m od początku, ale dalej niż pierwszy
+  ]);
+  assert.equal(punktyGeojson(osm, [20.0, 49.4, 20.2, 49.6]).features.length, 0, 'bez szlaków bez parkingów');
+});
+
 
 test('punkty: rangi szczytów z izolacji, typy i wysokości', () => {
   assert.equal(rangaSzczytu(Infinity), 1);
@@ -144,3 +183,42 @@ test('przeszkody: typy z tagów OSM, pierścienie relacji, linie i wielokąty', 
   assert.equal(gj.features[2].properties.n, 'TPN');
 });
 
+
+import { writeFileSync as zapisz, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as polacz } from 'node:path';
+import { czytajOpl, odkoduj, granice, kafelkiKomorki, komorki } from '../narzedzia/szlaki_europa.mjs';
+import { doGeojson as szlakiGeojson } from '../narzedzia/szlaki.mjs';
+
+test('szlaki Europy: OPL z osmium → te same szlaki co z Overpass, kafelki tylko z komórki z6', async () => {
+  assert.equal(odkoduj('Szlak%20%im.%2c%Kowalskiego'), 'Szlak im.,Kowalskiego');
+  const plik = polacz(mkdtempSync(polacz(tmpdir(), 'opl-')), 'z6-35-21.opl');
+  zapisz(
+    plik,
+    [
+      'n1 T x20.0 y49.5',
+      'w10 Thighway=path Nn1x20.0y49.5,n2x20.01y49.51,n3x20.02y49.52',
+      'w11 Thighway=track Nn3x20.02y49.52,n4x',
+      'r100 Troute=hiking,osmc:symbol=red:white:red_bar,name=Czerwony%20%szlak Mw10@,w11@,n1@guidepost',
+      'r101 Troute=foot,colour=blue Mw10@forward',
+      '',
+    ].join('\n'),
+  );
+  const osm = await czytajOpl(plik);
+  assert.equal(osm.elements.length, 2);
+  assert.deepEqual(osm.elements[0].tags, { route: 'hiking', 'osmc:symbol': 'red:white:red_bar', name: 'Czerwony szlak' });
+  const gj = szlakiGeojson(osm);
+  // droga w11 ma jeden punkt ze współrzędnymi: pominięta; w10 wspólna dla czerwonego i niebieskiego
+  assert.deepEqual(
+    gj.features.map((f) => [f.properties.k, f.properties.i, f.properties.n]),
+    [['red', 0, 2], ['blue', 1, 2]],
+  );
+  const [w, s, e, n] = granice(6, 35, 21);
+  assert.ok(w < 20 && e > 20.02 && s < 49.5 && n > 49.52);
+  const kafle = kafelkiKomorki(gj, 35, 21);
+  assert.ok(kafle.length > 0);
+  assert.ok(kafle.every(([z, x, y]) => x >> (z - 6) === 35 && y >> (z - 6) === 21));
+  const k = komorki([19, 49, 21, 50], '/d/opl');
+  assert.equal(k.directory, '/d/opl');
+  assert.ok(k.extracts.some((x) => x.output === 'z6-35-21.opl'));
+});
