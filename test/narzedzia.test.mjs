@@ -14,6 +14,21 @@ test('kolor szlaku z osmc:symbol, potem z colour', () => {
   assert.equal(kolorSzlaku({}), 'gray');
 });
 
+test('szlak bez koloru: czerwony w Słowenii i Austrii, szary w Polsce, jawnie szary zostaje szary', () => {
+  const rel = (id, tags, lon, lat) => ({
+    type: 'relation', id, tags: { route: 'hiking', ...tags },
+    members: [{ type: 'way', ref: id, role: '', geometry: [{ lon, lat }, { lon: lon + 0.001, lat }] }],
+  });
+  const gj = doGeojson({ elements: [
+    rel(1, { name: 'Alpe Adria Trail' }, 13.785, 46.46), // Jasna, Słowenia
+    rel(2, {}, 13.4, 47.3), // Austria
+    rel(3, {}, 20.0, 49.5), // Polska
+    rel(4, { 'osmc:symbol': 'grey:white:grey_bar' }, 13.785, 46.47),
+    rel(5, {}, 8.5, 47.0), // Szwajcaria
+  ] });
+  assert.deepEqual(gj.features.map((f) => [f.properties.id, f.properties.k]), [[1, 'red'], [2, 'red'], [3, 'gray'], [4, 'gray'], [5, 'gray']]);
+});
+
 test('szlaki na wspólnym odcinku dostają indeksy w kolejności PTTK', () => {
   const geom = [
     { lat: 49.5, lon: 20.1 },
@@ -52,12 +67,14 @@ test('jedna linia na kolor: trzy niebieskie szlaki pod Monte Lussari to jedna ni
   });
   assert.equal(gj.features.length, 6);
   const linie = jedenNaKolor(gj).features.map((f) => f.properties);
-  assert.deepEqual(linie.map((p) => [p.k, p.i, p.n]), [['red', 0, 3], ['blue', 1, 3], ['gray', 2, 3]]);
+  // we Włoszech szlaki bez koloru są czerwone (CAI), więc łączą się z czerwonym 613
+  assert.deepEqual(linie.map((p) => [p.k, p.i, p.n]), [['red', 0, 2], ['blue', 1, 2]]);
   assert.equal(linie[1].s, 'Cammino Celeste · Jakobova pot');
   assert.equal(linie[1].r, 'VertSPDT');
-  assert.equal(linie[2].s, 'Sentiero del Pellegrino · Alpe Adria Trail R4');
+  assert.equal(linie[0].s, 'Sentiero del Pellegrino · Alpe Adria Trail R4');
+  assert.equal(linie[0].r, '613');
   // inny odcinek (inne współrzędne) osobno
-  const dwa = jedenNaKolor({ type: 'FeatureCollection', features: [gj.features[0], { ...gj.features[1], geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } }] });
+  const dwa = jedenNaKolor({ type: 'FeatureCollection', features: [gj.features[0], { ...gj.features.find((f) => f.properties.k === 'blue'), geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } }] });
   assert.deepEqual(dwa.features.map((f) => [f.properties.k, f.properties.i, f.properties.n]), [['red', 0, 1], ['blue', 0, 1]]);
 });
 
