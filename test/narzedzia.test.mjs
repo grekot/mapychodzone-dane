@@ -332,3 +332,34 @@ test('punkty Europy: nazwy szczytów, schronisk i przełęczy do wyszukiwania, r
   assert.deepEqual(wiersze[2].slice(0, 2), ['h', 'Tičarjev dom']);
   assert.deepEqual(wiersze[3].slice(0, 5), ['p', 'Przełęcz Vršič', 'Vršič', '1611', '3']);
 });
+
+test('punkty Europy: miejscowości, ranga z liczby mieszkańców, nazwa polska', async () => {
+  const { obiekt, doTsv, ludnosc, filtrMiejscowosci } = await import('../narzedzia/punkty_europa.mjs');
+  const pkt = (tags, lon, lat) => ({ type: 'Feature', properties: tags, geometry: { type: 'Point', coordinates: [lon, lat] } });
+  assert.deepEqual([ludnosc('26 000'), ludnosc('26,000'), ludnosc('1.234'), ludnosc('~500'), ludnosc('kilka'), ludnosc(undefined)], [26000, 26000, 1234, 500, null, null]);
+  assert.equal(filtrMiejscowosci('slovakia'), 'n/place=city,town,village,hamlet');
+  assert.equal(filtrMiejscowosci('france'), 'n/place=city,town,village'); // przysiółków we Francji 230 tys.
+  const obiekty = [
+    pkt({ place: 'hamlet', name: 'Kuźnice' }, 19.9812, 49.2701),
+    pkt({ place: 'town', name: 'Zakopane', population: '26 000', ele: '838' }, 19.9496, 49.2992),
+    pkt({ place: 'village', name: 'Štrbské Pleso' }, 20.0626, 49.1199),
+    pkt({ place: 'city', name: 'Wien', 'name:pl': 'Wiedeń', population: '1982097' }, 16.3726, 48.2084),
+    pkt({ place: 'village', name: 'Castelrotto - Kastelruth' }, 11.5596, 46.5677),
+    pkt({ place: 'village', name: 'Lom', population: '20000' }, 14.5, 50.6), // duża wieś: ranga 2
+    pkt({ place: 'locality', name: 'Hala Gąsienicowa' }, 20.0, 49.24), // nie miejscowość
+    pkt({ place: 'town', name: 'Zakopane', population: '26 000', ele: '838' }, 19.9496, 49.2992), // z dwóch wyciągów
+  ]
+    .map(obiekt)
+    .filter(Boolean);
+  assert.equal(obiekty.length, 7);
+  const wiersze = doTsv(obiekty).split('\n').map((l) => l.split('\t'));
+  assert.deepEqual(wiersze.map((w) => w[1]), ['Wiedeń', 'Zakopane', 'Lom', 'Štrbské Pleso', 'Castelrotto', 'Kuźnice']);
+  assert.deepEqual(wiersze[0], ['m', 'Wiedeń', 'Wien', '', '1', '16.373', '48.208']);
+  assert.deepEqual(wiersze[1], ['t', 'Zakopane', '', '838', '2', '19.950', '49.299']);
+  assert.deepEqual(wiersze[2].slice(0, 5), ['v', 'Lom', '', '', '2']);
+  assert.deepEqual(wiersze[3].slice(0, 5), ['v', 'Štrbské Pleso', '', '', '3']);
+  assert.deepEqual(wiersze[4].slice(0, 3), ['v', 'Castelrotto', 'Castelrotto - Kastelruth']);
+  assert.deepEqual(wiersze[5].slice(0, 5), ['o', 'Kuźnice', '', '', '4']);
+  // szczyt z dwujęzyczną nazwą z myślnikiem zostaje cały (tylko „ / ” dzieli)
+  assert.equal(obiekt(pkt({ natural: 'peak', name: 'Piz Boè - Boèspitze' }, 11.8, 46.5)).n, 'Piz Boè - Boèspitze');
+});
