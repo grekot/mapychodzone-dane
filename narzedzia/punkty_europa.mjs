@@ -90,6 +90,8 @@ function srodek(g) {
   return [x / linia.length, y / linia.length];
 }
 
+const LACINSKA = /[A-Za-zÀ-ɏ]/;
+
 /** Cecha GeoJSON (tagi OSM we właściwościach) → obiekt indeksu albo null. */
 export function obiekt(cecha) {
   const tags = cecha.properties || {};
@@ -98,8 +100,14 @@ export function obiekt(cecha) {
   // bez polskiej nazwy z dwujęzycznej pierwsza („Mont Blanc / Monte Bianco” → „Mont Blanc”), jak na mapie;
   // miejscowości w Południowym Tyrolu: „Castelrotto - Kastelruth” → „Castelrotto”
   const miejscowosc = MIEJSCOWOSC.has(t);
-  const n = (tags['name:pl'] || (tags.name || '').split(miejscowosc ? / \/ | - / : ' / ')[0]).trim();
+  let n = (tags['name:pl'] || (tags.name || '').split(miejscowosc ? / \/ | - / : ' / ')[0]).trim();
   if (!n) return null;
+  // nazwa tylko cyrylicą czy po grecku („Яремче”): aplikacja szuka po literach łacińskich,
+  // więc angielska albo międzynarodowa, a oryginalna zostaje w „o”
+  if (!LACINSKA.test(n)) {
+    const lac = [tags['name:en'], tags.int_name, tags['name:uk-Latn'], tags['name:ru-Latn']].find((x) => x && LACINSKA.test(x));
+    if (lac) n = lac.split(' / ')[0].trim();
+  }
   const p = srodek(cecha.geometry);
   if (!p) return null;
   const org = (tags.name || '').trim();

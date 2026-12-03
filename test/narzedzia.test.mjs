@@ -362,4 +362,10 @@ test('punkty Europy: miejscowości, ranga z liczby mieszkańców, nazwa polska',
   assert.deepEqual(wiersze[5].slice(0, 5), ['o', 'Kuźnice', '', '', '4']);
   // szczyt z dwujęzyczną nazwą z myślnikiem zostaje cały (tylko „ / ” dzieli)
   assert.equal(obiekt(pkt({ natural: 'peak', name: 'Piz Boè - Boèspitze' }, 11.8, 46.5)).n, 'Piz Boè - Boèspitze');
+  // nazwa tylko cyrylicą: angielska do szukania, oryginalna obok; bez łacińskiej zostaje cyrylica
+  const v = obiekt(pkt({ place: 'village', name: 'Ворохта', 'name:en': 'Vorokhta' }, 24.57, 48.28));
+  assert.deepEqual([v.n, v.o], ['Vorokhta', 'Ворохта']);
+  assert.equal(obiekt(pkt({ natural: 'peak', name: 'Говерла', 'name:pl': 'Howerla' }, 24.5, 48.16)).n, 'Howerla');
+  assert.equal(obiekt(pkt({ natural: 'peak', name: 'Олимп', int_name: 'Olympus' }, 22.35, 40.08)).n, 'Olympus');
+  assert.equal(obiekt(pkt({ place: 'hamlet', name: 'Кути' }, 25.0, 48.2)).n, 'Кути');
 });
