@@ -307,3 +307,26 @@ test('szlaki Europy: podział OPL na komórki – droga tam, gdzie leży, relacj
   const osm = await czytajOpl(polacz(wynik, 'z6-35-21.opl'));
   assert.equal(osm.elements[0].members[1].geometry.length, 2);
 });
+
+test('punkty Europy: nazwy szczytów, schronisk i przełęczy do wyszukiwania, ranga z izolacji', async () => {
+  const { obiekt, doTsv } = await import('../narzedzia/punkty_europa.mjs');
+  const pkt = (tags, lon, lat) => ({ type: 'Feature', properties: tags, geometry: { type: 'Point', coordinates: [lon, lat] } });
+  const cechy = [
+    pkt({ natural: 'peak', name: 'Slemenova špica', ele: '1911' }, 13.7631, 46.4377),
+    pkt({ natural: 'peak', name: 'Triglav', ele: '2864' }, 13.8369, 46.3783),
+    pkt({ natural: 'peak', ele: '1500' }, 13.7, 46.4), // bez nazwy – pomijany
+    pkt({ natural: 'saddle', name: 'Vršič', 'name:pl': 'Przełęcz Vršič', ele: '1611' }, 13.7433, 46.4329),
+    pkt({ natural: 'spring', name: 'Izvir' }, 13.7, 46.4), // źródła nie szukamy w Europie
+    { type: 'Feature', properties: { tourism: 'alpine_hut', name: 'Tičarjev dom' }, geometry: { type: 'Polygon', coordinates: [[[13.74, 46.43], [13.75, 46.43], [13.75, 46.44], [13.74, 46.43]]] } },
+    pkt({ natural: 'peak', name: 'Triglav', ele: '2864' }, 13.83691, 46.37831), // powtórzony
+  ];
+  const obiekty = cechy.map(obiekt).filter(Boolean);
+  assert.equal(obiekty.length, 5);
+  const wiersze = doTsv(obiekty).split('\n').map((l) => l.split('\t'));
+  // ranga, potem wysokość; Slemenova špica ma ważność 1, bo wyższy Triglav jest ponad 6 km dalej
+  assert.deepEqual(wiersze.map((w) => w[1]), ['Triglav', 'Slemenova špica', 'Tičarjev dom', 'Przełęcz Vršič']);
+  assert.deepEqual(wiersze[0], ['s', 'Triglav', '', '2864', '1', '13.8369', '46.3783']);
+  assert.deepEqual(wiersze[1].slice(0, 5), ['s', 'Slemenova špica', '', '1911', '1']);
+  assert.deepEqual(wiersze[2].slice(0, 2), ['h', 'Tičarjev dom']);
+  assert.deepEqual(wiersze[3].slice(0, 5), ['p', 'Przełęcz Vršič', 'Vršič', '1611', '3']);
+});

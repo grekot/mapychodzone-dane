@@ -23,6 +23,9 @@
 // Szlaki Europy (pole „szlakiEuropa”, opcjonalne): build/szlaki-europa.pmtiles z narzedzia/szlaki_europa.mjs
 // (zasięg w build/szlaki-europa.json) – szlaki poza regionami, tylko do czytania online (R2 przez Workera,
 // nie GitHub: plik może mieć ponad 2 GB, a tyle wynosi limit pliku wydania).
+//
+// Punkty Europy (pole „punktyEuropa”, opcjonalne): build/punkty-europa.tsv.gz z narzedzia/punkty_europa.mjs –
+// nazwy szczytów, przełęczy i schronisk całej Europy do wyszukiwania; jak szlaki Europy tylko w R2.
 
 import { readFileSync, writeFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -116,6 +119,9 @@ async function main() {
   if (existsSync(resolve(BUILD, 'szlaki-europa.pmtiles'))) {
     const { bbox } = JSON.parse(readFileSync(resolve(BUILD, 'szlaki-europa.json'), 'utf8'));
     katalog.szlakiEuropa = { ...(await opisPliku('szlaki-europa.pmtiles')), bbox };
+  }
+  if (existsSync(resolve(BUILD, 'punkty-europa.tsv.gz'))) {
+    katalog.punktyEuropa = await opisPliku('punkty-europa.tsv.gz');
   }
   writeFileSync(resolve(BUILD, 'katalog.json'), JSON.stringify(katalog, null, 2));
   console.log(`Katalog (${wydanie}): ${katalog.regiony.map((r) => r.id).join(', ') || '(pusty)'} → build/katalog.json`);

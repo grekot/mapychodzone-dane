@@ -40,9 +40,9 @@ export function naglowkiPliku(plik) {
   };
 }
 
-/** Pliki z katalogu (plik, rozmiar, sha256) bez samego katalogu; szlaki Europy tylko tu, nie w GitHub Releases. */
+/** Pliki z katalogu (plik, rozmiar, sha256) bez samego katalogu; szlaki i punkty Europy tylko tu, nie w GitHub Releases. */
 export function plikiKatalogu(katalog) {
-  const p = [katalog.styl, ...(katalog.tlo ? [katalog.tlo] : []), ...(katalog.szlakiEuropa ? [katalog.szlakiEuropa] : [])];
+  const p = [katalog.styl, katalog.tlo, katalog.szlakiEuropa, katalog.punktyEuropa].filter(Boolean);
   for (const r of katalog.regiony) {
     for (const k of ['mapa', 'szlaki', 'punkty', 'poziomice', 'teren', 'przeszkody']) if (r[k]) p.push(r[k]);
   }
