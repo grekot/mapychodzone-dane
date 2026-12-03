@@ -322,6 +322,8 @@ test('punkty Europy: nazwy szczytów, schronisk i przełęczy do wyszukiwania, r
   ];
   const obiekty = cechy.map(obiekt).filter(Boolean);
   assert.equal(obiekty.length, 5);
+  const mb = obiekt(pkt({ natural: 'peak', name: 'Mont Blanc / Monte Bianco', ele: '4807' }, 6.865, 45.833));
+  assert.deepEqual([mb.n, mb.o], ['Mont Blanc', 'Mont Blanc / Monte Bianco']);
   const wiersze = doTsv(obiekty).split('\n').map((l) => l.split('\t'));
   // ranga, potem wysokość; Slemenova špica ma ważność 1, bo wyższy Triglav jest ponad 6 km dalej
   assert.deepEqual(wiersze.map((w) => w[1]), ['Triglav', 'Slemenova špica', 'Tičarjev dom', 'Przełęcz Vršič']);

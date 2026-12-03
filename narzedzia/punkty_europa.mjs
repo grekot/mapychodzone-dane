@@ -11,7 +11,7 @@
 //
 // Format: tekst UTF-8 w gzip, wiersz na obiekt, pola rozdzielone tabulatorem:
 //   typ  s szczyt, p przełęcz, h schronisko, c chatka, w wieża widokowa
-//   n    nazwa (name:pl, potem name)
+//   n    nazwa (name:pl, potem name, z dwujęzycznej pierwsza)
 //   o    nazwa oryginalna (name), gdy inna niż n, inaczej puste
 //   e    wysokość w metrach albo puste
 //   r    ranga 1–4 jak w narzedzia/punkty.mjs (szczyty według izolacji, reszta według typu)
@@ -52,7 +52,8 @@ export function obiekt(cecha) {
   const tags = cecha.properties || {};
   const t = tags.natural === 'volcano' ? 'szczyt' : typPunktu(tags);
   if (!LITERA[t]) return null;
-  const n = (tags['name:pl'] || tags.name || '').trim();
+  // bez polskiej nazwy z dwujęzycznej pierwsza („Mont Blanc / Monte Bianco” → „Mont Blanc”), jak na mapie
+  const n = (tags['name:pl'] || (tags.name || '').split(' / ')[0]).trim();
   if (!n) return null;
   const p = srodek(cecha.geometry);
   if (!p) return null;
