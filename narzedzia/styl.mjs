@@ -15,7 +15,10 @@
 //   - poziomice (narzedzia/poziomice.mjs, od formatu 3): z11 co 50 m, z12 co 20 m, od z13 co 10 m,
 //     grubsze i opisane co 50 m; nad lasem i terenem, pod wodą i drogami,
 //   - cieniowanie rzeźby (narzedzia/teren.mjs, od formatu 3): warstwa hillshade z modelu terenu,
-//     światło z północnego zachodu, delikatne, pod poziomicami.
+//     światło z północnego zachodu, delikatne, pod poziomicami,
+//   - przy dużym powiększeniu zabudowa, budynki z obrysem, numery domów od z17, krzyżyki cmentarzy
+//     oraz kościoły, kapliczki, noclegi, apteki i przystanki z własnymi ikonami (sprite aplikacji
+//     od 0.0.29, tool/ikony_mapy.py w repozytorium aplikacji).
 //
 // Aplikacja podmienia znaczniki na ścieżki plików na telefonie:
 //   {PACZKA}  plik .pmtiles regionu (źródło „protomaps”, adres pmtiles://{PACZKA})
@@ -328,6 +331,115 @@ function wyrazneGranice(granica) {
   ];
 }
 
+/**
+ * Szczegółowy widok wsi i miast przy dużym powiększeniu (prośba z 4.12.2026, porównanie z Mapy.com):
+ * beżowa zabudowa, wyraźne budynki z obrysem, numery domów od z17 i ciemniejsze nazwy ulic.
+ * Dane są już w paczkach regionów (Protomaps: budynki, punkty adresowe, landuse residential).
+ */
+function szczegolyZabudowy(baza) {
+  const budynki = baza.find((l) => l.id === 'buildings');
+  if (budynki) {
+    budynki.paint = {
+      'fill-color': '#dccbb5',
+      'fill-opacity': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 1],
+      'fill-outline-color': '#bba58a',
+    };
+  }
+  const adresy = baza.find((l) => l.id === 'address_label');
+  if (adresy) {
+    adresy.minzoom = 17;
+    adresy.layout['text-size'] = ['interpolate', ['linear'], ['zoom'], 17, 10, 19, 12];
+    adresy.paint = { 'text-color': '#6d625a', 'text-halo-color': '#ffffff', 'text-halo-width': 1 };
+  }
+  for (const id of ['roads_labels_minor', 'roads_labels_major']) {
+    const l = baza.find((x) => x.id === id);
+    if (l) l.paint = { 'text-color': '#4f4944', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 };
+  }
+  return {
+    id: 'zabudowa',
+    type: 'fill',
+    source: 'protomaps',
+    'source-layer': 'landuse',
+    minzoom: 12,
+    filter: ['in', ['get', 'kind'], ['literal', ['residential']]],
+    paint: { 'fill-color': '#efe6d8', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0, 14, 0.85] },
+  };
+}
+
+/** Krzyżyki na cmentarzach (wzór „cmentarz_wzor” z własnego sprite'a aplikacji, od 0.0.29). */
+function wzorCmentarzy() {
+  return {
+    id: 'cmentarze_wzor',
+    type: 'fill',
+    source: 'protomaps',
+    'source-layer': 'landuse',
+    minzoom: 15,
+    filter: ['==', ['get', 'kind'], 'cemetery'],
+    paint: { 'fill-pattern': 'cmentarz_wzor' },
+  };
+}
+
+/**
+ * Rodzaje POI Protomaps z własnymi ikonami (sprite aplikacji od 0.0.29: tool/ikony_mapy.py):
+ * [rodzaje, ikona, zoom ikony, zoom nazwy (null – bez nazwy)]. Przystanki z ikony Protomaps,
+ * ale od z16 zamiast z18 (ważne przy dojściu do szlaku). Starsza aplikacja ikon nie ma,
+ * więc rysuje same nazwy.
+ */
+const POI_MIEJSCOWE = [
+  [['place_of_worship'], 'kosciol', 15, 16],
+  [['cemetery'], 'cmentarz', 16, null],
+  [['wayside_shrine'], 'kapliczka', 16, null],
+  [['wayside_cross'], 'krzyz', 17, null],
+  [['guest_house', 'hotel', 'hostel', 'motel', 'apartment', 'chalet'], 'nocleg', 16, 17],
+  [['pharmacy'], 'apteka', 16, 17],
+  [['bus_stop'], 'bus_stop', 16, 17],
+];
+
+export function poiMiejscowe() {
+  const rodzaj = ['get', 'kind'];
+  const ikona = ['match', rodzaj];
+  const odZoomu = ['match', rodzaj];
+  const nazwaOd = ['match', rodzaj];
+  for (const [rodzaje, nazwaIkony, z, zNazwy] of POI_MIEJSCOWE) {
+    ikona.push(rodzaje, nazwaIkony);
+    odZoomu.push(rodzaje, z);
+    nazwaOd.push(rodzaje, zNazwy ?? 99);
+  }
+  ikona.push('');
+  odZoomu.push(99);
+  nazwaOd.push(99);
+  const nazwaPoi = ['coalesce', ['get', 'name:pl'], ['get', 'name'], ''];
+  return {
+    id: 'pois_miejscowe',
+    type: 'symbol',
+    source: 'protomaps',
+    'source-layer': 'pois',
+    minzoom: 15,
+    filter: ['all', ['in', rodzaj, ['literal', POI_MIEJSCOWE.flatMap((p) => p[0])]], ['>=', ['zoom'], odZoomu]],
+    layout: {
+      'icon-image': ikona,
+      'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.85, 18, 1.1],
+      'text-font': ['Noto Sans Regular'],
+      'text-size': 10.5,
+      // zoom w text-field tylko w step na samej górze wyrażenia
+      'text-field': [
+        'step',
+        ['zoom'],
+        '',
+        16,
+        ['case', ['<=', nazwaOd, 16], nazwaPoi, ''],
+        17,
+        ['case', ['<=', nazwaOd, 17], nazwaPoi, ''],
+      ],
+      'text-variable-anchor': ['top', 'bottom', 'right', 'left'],
+      'text-radial-offset': 0.9,
+      'text-max-width': 9,
+      'text-optional': true,
+    },
+    paint: { 'text-color': '#5b4b3f', ...HALO },
+  };
+}
+
 /** Nazwa do pierwszego „ / ” (nazwy wielojęzyczne w OSM: Tyrol Południowy, Karyntia, Friuli). */
 const pierwszaNazwa = [
   'let',
@@ -379,8 +491,12 @@ export function zbudujStyl() {
   // Szczyty pokazuje własna warstwa punktów, więc z POI bazy je usuwamy.
   const pois = baza.find((l) => l.id === 'pois');
   if (pois) {
-    pois.filter = ['all', pois.filter, ['!=', ['get', 'kind'], 'peak']];
+    // przystanki rysuje pois_miejscowe (od z16 zamiast z18)
+    pois.filter = ['all', pois.filter, ['!', ['in', ['get', 'kind'], ['literal', ['peak', 'bus_stop']]]]];
+    // zaraz nad POI bazy: pod nazwami miejscowości, które wygrywają kolizje
+    baza.splice(baza.indexOf(pois) + 1, 0, poiMiejscowe());
   }
+  const zabudowa = szczegolyZabudowy(baza);
 
   // Las wyraźnie odróżniony od polan (prośba z 29.11, porównanie z Mapy.com): tło – teren bez lasu,
   // czyli też polany, których OSM zwykle nie opisuje – prawie białe, las średnio zielony, łąki jasne.
@@ -393,6 +509,8 @@ export function zbudujStyl() {
   if (tlo) tlo.paint['background-color'] = TLO;
   const zielen = baza.find((l) => l.id === 'landuse_park');
   if (zielen) {
+    // zabudowa pod lasem i zielenią, krzyżyki cmentarzy nad nimi (wszystko pod zdjęciem lotniczym w aplikacji)
+    baza.splice(baza.indexOf(zielen), 1, zabudowa, zielen, wzorCmentarzy());
     zielen.filter = ['all', ['in', ['get', 'kind'], ['literal', zielen.filter.slice(2)]], ['!', ['in', ['get', 'kind'], ['literal', OBSZARY_CHRONIONE]]]];
     zielen.paint['fill-color'] = [
       'match',
